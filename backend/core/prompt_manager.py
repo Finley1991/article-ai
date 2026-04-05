@@ -1,0 +1,214 @@
+"""
+Prompt Manager - Manages prompt templates for article writing
+"""
+from typing import List, Dict, Optional
+from pathlib import Path
+import json
+
+from models.schemas import PromptTemplate
+from config import get_settings
+
+
+# Default prompt templates
+DEFAULT_OUTLINE_TEMPLATE = PromptTemplate(
+    id="default_outline",
+    name="公众号大纲生成",
+    description="生成微信公众号文章的详细大纲",
+    category="outline",
+    content="""你是一个专业的公众号文章大纲策划师。请根据以下主题，生成一个结构清晰、引人入胜的文章大纲。
+
+主题：{topic}
+
+文章风格：{style}
+
+要求：
+1. 大纲包含引言、主体段落（3-5个部分）、总结
+2. 每个部分有明确的小标题和简要说明
+3. 结构符合微信公众号读者的阅读习惯
+4. 开头要有吸引力，结尾要有互动性
+
+请以JSON格式返回大纲：
+{{
+    "title": "文章标题",
+    "sections": [
+        {{
+            "heading": "小标题",
+            "content": "这部分的内容概要"
+        }}
+    ]
+}}""",
+    variables=["topic", "style"],
+    is_default=True
+)
+
+DEFAULT_ARTICLE_TEMPLATE = PromptTemplate(
+    id="default_article",
+    name="公众号正文生成",
+    description="根据大纲生成完整的公众号文章",
+    category="article",
+    content="""你是一个专业的公众号文章写手。请根据以下大纲，撰写一篇高质量的微信公众号文章。
+
+大纲：
+{outline}
+
+参考资料：
+{research_context}
+
+文章风格：{style}
+
+要求：
+1. 语言生动有趣，符合微信公众号的阅读风格
+2. 每段不要太长，适合手机阅读
+3. 适当使用emoji增加可读性
+4. 开头要有吸引力，能抓住读者眼球
+5. 中间段落要有干货或有趣的内容
+6. 结尾要有互动，引导读者留言点赞
+7. 总字数在1500-3000字之间
+
+请直接返回完整的文章内容（Markdown格式）。""",
+    variables=["outline", "research_context", "style"],
+    is_default=True
+)
+
+DEFAULT_TITLE_TEMPLATE = PromptTemplate(
+    id="default_title",
+    name="标题优化",
+    description="为公众号文章生成吸引人的标题",
+    category="title",
+    content="""你是一个专业的公众号标题策划师。请为以下文章生成{num_options}个吸引人的标题。
+
+当前标题：{current_title}
+
+文章内容：
+{content}
+
+要求：
+1. 标题要吸引人，有点击率
+2. 可以使用悬念、数字、痛点、共鸣等手法
+3. 标题长度在15-30字之间
+4. 符合微信公众号的风格
+5. 避免标题党，但要有吸引力
+
+请以JSON格式返回：
+{{
+    "titles": [
+        "标题1",
+        "标题2"
+    ]
+}}""",
+    variables=["current_title", "content", "num_options"],
+    is_default=True
+)
+
+
+class PromptManager:
+    def __init__(self):
+        self._templates: Dict[str, PromptTemplate] = {}
+        self._load_templates()
+
+    def _load_templates(self) -> None:
+        """Load templates from defaults and file system"""
+        # Load defaults
+        self._templates[DEFAULT_OUTLINE_TEMPLATE.id] = DEFAULT_OUTLINE_TEMPLATE
+        self._templates[DEFAULT_ARTICLE_TEMPLATE.id] = DEFAULT_ARTICLE_TEMPLATE
+        self._templates[DEFAULT_TITLE_TEMPLATE.id] = DEFAULT_TITLE_TEMPLATE
+
+        # Load custom templates from file
+        settings = get_settings()
+        templates_file = settings.prompts_dir / "templates.json"
+
+        if templates_file.exists():
+            try:
+                with open(templates_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    for template_data in data:
+                        template = PromptTemplate(**template_data)
+                        self._templates[template.id] = template
+            except Exception as e:
+                print(f"Error loading custom templates: {e}")
+
+    def _save_templates(self) -> None:
+        """Save custom templates to file system"""
+        settings = get_settings()
+        templates_file = settings.prompts_dir / "templates.json"
+
+        # Only save non-default templates
+        custom_templates = [
+            t.model_dump() for t in self._templates.values()
+            if not t.is_default
+        ]
+
+        try:
+            with open(templates_file, "w", encoding="utf-8") as f:
+                json.dump(custom_templates, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"Error saving templates: {e}")
+
+    def get_templates(self, category: Optional[str] = None) -> List[PromptTemplate]:
+        """Get all templates, optionally filtered by category"""
+        templates = list(self._templates.values())
+        if category:
+            templates = [t for t in templates if t.category == category]
+        return templates
+
+    def get_template(self, template_id: str) -> Optional[PromptTemplate]:
+        """Get a specific template by ID"""
+        return self._templates.get(template_id)
+
+    def create_template(self, template: PromptTemplate) -> PromptTemplate:
+        """Create a new custom template"""
+        template.is_default = False
+        self._templates[template.id] = template
+        self._save_templates()
+        return template
+
+    def update_template(self, template_id: str, template: PromptTemplate) -> Optional[PromptTemplate]:
+        """Update an existing template (cannot update defaults)"""
+        existing = self._templates.get(template_id)
+        if not existing or existing.is_default:
+            return None
+
+        template.id = template_id
+        template.is_default = False
+        self._templates[template_id] = template
+        self._save_templates()
+        return template
+
+    def delete_template(self, template_id: str) -> bool:
+        """Delete a custom template (cannot delete defaults)"""
+        template = self._templates.get(template_id)
+        if not template or template.is_default:
+            return False
+
+        del self._templates[template_id]
+        self._save_templates()
+        return True
+
+    def render_template(
+        self,
+        template_id: str,
+        variables: Dict[str, str]
+    ) -> Optional[str]:
+        """Render a template with the given variables"""
+        template = self._templates.get(template_id)
+        if not template:
+            return None
+
+        content = template.content
+        for key, value in variables.items():
+            placeholder = "{" + key + "}"
+            content = content.replace(placeholder, str(value))
+
+        return content
+
+
+# Singleton instance
+_prompt_manager: Optional[PromptManager] = None
+
+
+def get_prompt_manager() -> PromptManager:
+    """Get the prompt manager singleton"""
+    global _prompt_manager
+    if _prompt_manager is None:
+        _prompt_manager = PromptManager()
+    return _prompt_manager

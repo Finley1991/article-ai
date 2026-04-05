@@ -1,17 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, Sparkles, Check, Loader2 } from 'lucide-react';
-import { getProject, updateProject } from '../services/api';
-import { getRSSSources, aggregateTrends, generateTopics, selectTopic } from '../services/api';
-import type { Project, RSSSource, HotTrend, TopicCandidate, ProjectStatus } from '../types';
-
-const statusLabels: Record<string, string> = {
-  topic_selection: '选题中',
-  writing: '写稿中',
-  reviewing: '审核中',
-  formatting: '排版中',
-  completed: '已完成',
-};
+import { getProject } from '../services/api';
+import { aggregateTrends, generateTopics, selectTopic } from '../services/api';
+import type { Project, HotTrend, TopicCandidate } from '../types';
 
 const styleOptions = [
   { value: 'deep_analysis', label: '深度分析' },
@@ -27,7 +19,6 @@ export default function TopicSelector() {
 
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
-  const [sources, setSources] = useState<RSSSource[]>([]);
   const [trends, setTrends] = useState<HotTrend[]>([]);
   const [topics, setTopics] = useState<TopicCandidate[]>([]);
   const [userInput, setUserInput] = useState('');
@@ -44,12 +35,8 @@ export default function TopicSelector() {
 
   const loadData = async (projectId: string) => {
     try {
-      const [projectData, sourcesData] = await Promise.all([
-        getProject(projectId),
-        getRSSSources(),
-      ]);
+      const projectData = await getProject(projectId);
       setProject(projectData);
-      setSources(sourcesData);
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {

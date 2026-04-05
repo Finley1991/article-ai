@@ -143,3 +143,68 @@ export interface TopicSelectionRequest {
   project_id: string;
   topic: TopicCandidate;
 }
+
+// ============== Writing Types ==============
+
+export type WritingStep = 'outline' | 'article' | 'title' | 'completed';
+
+export interface PromptTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: string; // "outline", "article", "title", "custom"
+  content: string;
+  variables: string[];
+  is_default: boolean;
+}
+
+export interface OutlineGenerateRequest {
+  project_id: string;
+  topic: string;
+  style?: string; // "deep_analysis", "light_entertainment", "tutorial", "news", "story"
+  template_id?: string;
+  additional_context?: string;
+}
+
+export interface ArticleGenerateRequest {
+  project_id: string;
+  outline: string;
+  research_context?: string;
+  style?: string;
+  template_id?: string;
+}
+
+export interface TitleOptimizeRequest {
+  project_id: string;
+  current_title: string;
+  content: string;
+  num_options: number;
+}
+
+export interface OutlineSection {
+  heading: string;
+  content: string;
+}
+
+export interface OutlineData {
+  title: string;
+  sections: OutlineSection[];
+}
+
+export interface OutlineResponse {
+  success: boolean;
+  outline: string;
+  outline_data: OutlineData;
+  project: Project;
+}
+
+export interface ArticleResponse {
+  success: boolean;
+  article: string;
+  project: Project;
+}
+
+export interface TitleResponse {
+  success: boolean;
+  titles: string[];
+}

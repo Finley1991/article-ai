@@ -105,6 +105,48 @@ class TopicSelectionRequest(BaseModel):
     topic: TopicCandidate
 
 
+# ============== Writing Schemas ==============
+
+class PromptTemplate(BaseModel):
+    id: str
+    name: str
+    description: str
+    category: str  # "outline", "article", "title", "custom"
+    content: str
+    variables: List[str] = Field(default_factory=list)
+    is_default: bool = False
+
+
+class OutlineGenerateRequest(BaseModel):
+    project_id: str
+    topic: str
+    style: Optional[str] = None  # "deep_analysis", "light_entertainment", etc.
+    template_id: Optional[str] = None
+    additional_context: Optional[str] = None
+
+
+class ArticleGenerateRequest(BaseModel):
+    project_id: str
+    outline: str
+    research_context: Optional[str] = None  # Confirmed research items as context
+    style: Optional[str] = None
+    template_id: Optional[str] = None
+
+
+class TitleOptimizeRequest(BaseModel):
+    project_id: str
+    current_title: str
+    content: str
+    num_options: int = 5
+
+
+class WritingStep(str, Enum):
+    OUTLINE = "outline"
+    ARTICLE = "article"
+    TITLE = "title"
+    COMPLETED = "completed"
+
+
 # ============== Project Schemas ==============
 
 class TopicInfo(BaseModel):

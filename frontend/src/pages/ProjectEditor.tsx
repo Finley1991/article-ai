@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Sparkles } from 'lucide-react';
+import { ArrowLeft, Save, Sparkles, PenTool } from 'lucide-react';
 import { getProject, updateProject } from '../services/api';
 import type { Project, ProjectUpdate } from '../types';
 
@@ -107,7 +107,7 @@ export default function ProjectEditor() {
           项目编辑页面
         </h3>
         <p className="text-gray-500 dark:text-gray-400 mb-6">
-          更多功能正在开发中...
+          选择下一步操作开始创作
         </p>
         {project.status === 'topic_selection' && (
           <button
@@ -116,6 +116,15 @@ export default function ProjectEditor() {
           >
             <Sparkles size={18} />
             开始选题
+          </button>
+        )}
+        {project.status === 'writing' && (
+          <button
+            onClick={() => navigate(`/projects/${project.id}/writing`)}
+            className="btn btn-primary flex items-center gap-2 mx-auto"
+          >
+            <PenTool size={18} />
+            开始写稿
           </button>
         )}
       </div>

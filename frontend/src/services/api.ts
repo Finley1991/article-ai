@@ -12,6 +12,13 @@ import type {
   TopicAggregationRequest,
   TopicGenerationRequest,
   TopicSelectionRequest,
+  PromptTemplate,
+  OutlineGenerateRequest,
+  ArticleGenerateRequest,
+  TitleOptimizeRequest,
+  OutlineResponse,
+  ArticleResponse,
+  TitleResponse,
 } from '../types';
 
 const api = axios.create({
@@ -96,6 +103,49 @@ export const generateTopics = async (data: TopicGenerationRequest): Promise<Topi
 
 export const selectTopic = async (data: TopicSelectionRequest): Promise<{ success: boolean; project: Project }> => {
   const response = await api.post('/topics/select', data);
+  return response.data;
+};
+
+// Writing API
+export const generateOutline = async (data: OutlineGenerateRequest): Promise<OutlineResponse> => {
+  const response = await api.post('/writing/outline', data);
+  return response.data;
+};
+
+export const generateArticle = async (data: ArticleGenerateRequest): Promise<ArticleResponse> => {
+  const response = await api.post('/writing/article', data);
+  return response.data;
+};
+
+export const optimizeTitle = async (data: TitleOptimizeRequest): Promise<TitleResponse> => {
+  const response = await api.post('/writing/title', data);
+  return response.data;
+};
+
+// Prompt Templates API
+export const getTemplates = async (category?: string): Promise<PromptTemplate[]> => {
+  const params = category ? { category } : {};
+  const response = await api.get('/writing/templates', { params });
+  return response.data;
+};
+
+export const getTemplate = async (templateId: string): Promise<PromptTemplate> => {
+  const response = await api.get(`/writing/templates/${templateId}`);
+  return response.data;
+};
+
+export const createTemplate = async (template: PromptTemplate): Promise<PromptTemplate> => {
+  const response = await api.post('/writing/templates', template);
+  return response.data;
+};
+
+export const updateTemplate = async (templateId: string, template: PromptTemplate): Promise<PromptTemplate> => {
+  const response = await api.put(`/writing/templates/${templateId}`, template);
+  return response.data;
+};
+
+export const deleteTemplate = async (templateId: string): Promise<{ success: boolean; message: string }> => {
+  const response = await api.delete(`/writing/templates/${templateId}`);
   return response.data;
 };
 
