@@ -1,0 +1,122 @@
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+from enum import Enum
+from datetime import datetime
+import uuid
+
+
+class ProjectStatus(str, Enum):
+    TOPIC_SELECTION = "topic_selection"
+    WRITING = "writing"
+    REVIEWING = "reviewing"
+    FORMATTING = "formatting"
+    COMPLETED = "completed"
+
+
+class LLMProvider(str, Enum):
+    OLLAMA = "ollama"
+    OPENAI = "openai"
+
+
+# ============== Settings Schemas ==============
+
+class LLMConfig(BaseModel):
+    provider: LLMProvider = LLMProvider.OLLAMA
+    base_url: str = "http://localhost:11434"
+    api_key: str = ""
+    model: str = "qwen3.5:35b"
+    proxy: Optional[str] = None
+
+
+class ComfyUIConfig(BaseModel):
+    base_url: str = "http://localhost:8188"
+
+
+class TavilyConfig(BaseModel):
+    api_key: str = ""
+
+
+class ImageAPIConfig(BaseModel):
+    unsplash_access_key: str = ""
+    pexels_api_key: str = ""
+
+
+class Settings(BaseModel):
+    llm: LLMConfig = Field(default_factory=LLMConfig)
+    comfyui: ComfyUIConfig = Field(default_factory=ComfyUIConfig)
+    tavily: TavilyConfig = Field(default_factory=TavilyConfig)
+    image_apis: ImageAPIConfig = Field(default_factory=ImageAPIConfig)
+
+
+class TestConnectionRequest(BaseModel):
+    config: LLMConfig
+
+
+class TestConnectionResponse(BaseModel):
+    success: bool
+    message: str
+
+
+# ============== Project Schemas ==============
+
+class TopicInfo(BaseModel):
+    title: str = ""
+    description: str = ""
+    source: Optional[str] = None
+    score: Optional[float] = None
+
+
+class ResearchItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str = ""
+    url: Optional[str] = None
+    summary: str = ""
+    content: str = ""
+    confirmed: bool = False
+
+
+class ImageItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    url: str = ""
+    local_path: Optional[str] = None
+    source: str = ""  # "tavily", "unsplash", "pexels", "comfyui"
+    prompt: Optional[str] = None
+    selected: bool = False
+
+
+class ReviewScore(BaseModel):
+    title_score: int = 0
+    structure_score: int = 0
+    logic_score: int = 0
+    readability_score: int = 0
+    overall_score: int = 0
+    suggestions: List[str] = Field(default_factory=list)
+
+
+class Project(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str = ""
+    status: ProjectStatus = ProjectStatus.TOPIC_SELECTION
+    topic: TopicInfo = Field(default_factory=TopicInfo)
+    content: str = ""  # Markdown content
+    outline: str = ""  # Article outline
+    research: List[ResearchItem] = Field(default_factory=list)
+    images: List[ImageItem] = Field(default_factory=list)
+    review: Optional[ReviewScore] = None
+    created_at: datetime = Field(default_factory=datetime.now)
+    updated_at: datetime = Field(default_factory=datetime.now)
+
+
+class ProjectCreate(BaseModel):
+    title: str
+
+
+class ProjectUpdate(BaseModel):
+    title: Optional[str] = None
+    status: Optional[ProjectStatus] = None
+    topic: Optional[TopicInfo] = None
+    content: Optional[str] = None
+    outline: Optional[str] = None
+    research: Optional[List[ResearchItem]] = None
+    images: Optional[List[ImageItem]] = None
+    review: Optional[ReviewScore] = None
