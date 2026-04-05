@@ -131,6 +131,9 @@ class WriterAgent:
             Message(role="user", content=prompt)
         ]
 
+        print(f"DEBUG: Generating outline for topic: {request.topic}")
+        print(f"DEBUG: Prompt length: {len(prompt)}")
+
         try:
             response = await self.llm_client.chat(
                 messages=messages,
@@ -138,18 +141,30 @@ class WriterAgent:
                 max_tokens=1500
             )
 
+            print(f"DEBUG: Got outline response (length: {len(response)})")
+            print(f"DEBUG: First 300 chars: {response[:300]}")
+
             # Try to parse JSON
             json_start = response.find('{')
             json_end = response.rfind('}') + 1
 
             if json_start >= 0 and json_end > json_start:
                 json_str = response[json_start:json_end]
-                data = json.loads(json_str)
-                return ArticleOutline.from_json(data)
+                print(f"DEBUG: Extracted JSON (length: {len(json_str)})")
+                try:
+                    data = json.loads(json_str)
+                    outline = ArticleOutline.from_json(data)
+                    print(f"DEBUG: Successfully parsed outline with {len(outline.sections)} sections")
+                    return outline
+                except json.JSONDecodeError as e:
+                    print(f"DEBUG: JSON decode error: {e}")
 
-        except (json.JSONDecodeError, Exception) as e:
-            print(f"Error parsing outline response: {e}")
+        except Exception as e:
+            print(f"Error generating outline: {e}")
+            import traceback
+            traceback.print_exc()
 
+        print(f"DEBUG: Using fallback outline")
         # Fallback outline
         return ArticleOutline(
             title=request.topic,
@@ -210,17 +225,39 @@ class WriterAgent:
             Message(role="user", content=prompt)
         ]
 
+        print(f"DEBUG: Generating article with outline (first 200 chars): {request.outline[:200]}...")
+        print(f"DEBUG: Prompt length: {len(prompt)}")
+
         try:
             response = await self.llm_client.chat(
                 messages=messages,
                 temperature=0.8,
                 max_tokens=3000
             )
-            return response.strip()
+            result = response.strip()
+            print(f"DEBUG: Got response, length: {len(result)}")
+            if len(result) < 50:
+                print(f"DEBUG: Response seems too short: {result}")
+            return result
 
         except Exception as e:
             print(f"Error generating article: {e}")
-            return f"# {request.outline.split(chr(10))[0] if chr(10) in request.outline else '文章'}\n\n文章生成失败，请重试。"
+            import traceback
+            traceback.print_exc()
+            # Try to extract a better title from outline
+            first_line = ""
+            if request.outline:
+                lines = request.outline.split('\n')
+                for line in lines:
+                    line = line.strip()
+                    if line and not line.startswith('#'):
+                        first_line = line
+                        break
+                if not first_line and lines:
+                    first_line = lines[0].strip().lstrip('#').strip()
+            if not first_line:
+                first_line = "文章"
+            return f"# {first_line}\n\n文章生成失败，请重试。"
 
     async def optimize_title(
         self,
