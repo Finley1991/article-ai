@@ -31,6 +31,7 @@ export default function ArticleWriter() {
   const [selectedTitle, setSelectedTitle] = useState<string>('');
   const [savingTitle, setSavingTitle] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [streamingContent, setStreamingContent] = useState<string>('');
 
   useEffect(() => {
     if (id) {
@@ -79,19 +80,80 @@ export default function ArticleWriter() {
     if (!project) return;
 
     setGeneratingArticle(true);
+    setStreamingContent('');
+
     try {
-      const result = await generateArticle({
-        project_id: project.id,
-        outline: project.outline,
-        style: selectedStyle || undefined,
+      const response = await fetch('/api/writing/article/stream', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          project_id: project.id,
+          outline: project.outline,
+          style: selectedStyle || undefined,
+        }),
       });
-      setProject(result.project);
-      setCurrentStep('title');
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('No reader available');
+      }
+
+      const decoder = new TextDecoder();
+      let done = false;
+      let finalContent = '';
+
+      while (!done) {
+        const { value, done: doneReading } = await reader.read();
+        done = doneReading;
+
+        if (value) {
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n\n');
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+
+                if (data.error) {
+                  throw new Error(data.error);
+                }
+
+                if (data.content) {
+                  finalContent += data.content;
+                  setStreamingContent(finalContent);
+                }
+
+                if (data.done && data.full_content) {
+                  finalContent = data.full_content;
+                  setStreamingContent(finalContent);
+                }
+
+                if (data.done) {
+                  // Reload project to get the saved content
+                  const updatedProject = await getProject(project.id);
+                  setProject(updatedProject);
+                  setCurrentStep('title');
+                }
+              } catch (e) {
+                // Ignore parse errors for incomplete JSON
+              }
+            }
+          }
+        }
+      }
     } catch (error) {
       console.error('Failed to generate article:', error);
       alert('生成文章失败');
     } finally {
       setGeneratingArticle(false);
+      setStreamingContent('');
     }
   };
 
@@ -381,15 +443,21 @@ export default function ArticleWriter() {
           )}
 
           {/* Article Preview */}
-          {currentStep === 'title' && project.content && (
+          {(currentStep === 'article' || currentStep === 'title') && (project.content || streamingContent) && (
             <div className="card p-6">
               <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <Sparkles size={20} />
-                文章预览
+                {generatingArticle ? '正在生成...' : '文章预览'}
               </h2>
               <div className="prose dark:prose-invert max-w-none">
-                <ReactMarkdown>{project.content}</ReactMarkdown>
+                <ReactMarkdown>{streamingContent || project.content}</ReactMarkdown>
               </div>
+              {generatingArticle && (
+                <div className="mt-4 flex items-center gap-2 text-sm text-gray-500">
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>AI 正在创作中...</span>
+                </div>
+              )}
             </div>
           )}
 

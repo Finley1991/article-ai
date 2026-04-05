@@ -3,7 +3,7 @@ Writer Agent - AI-powered article writing
 Uses LLM to generate outlines, articles, and optimize titles
 """
 import json
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, AsyncGenerator
 import uuid
 
 from models.schemas import (
@@ -258,6 +258,70 @@ class WriterAgent:
             if not first_line:
                 first_line = "文章"
             return f"# {first_line}\n\n文章生成失败，请重试。"
+
+    async def generate_article_stream(
+        self,
+        request: ArticleGenerateRequest,
+        research_items: Optional[List[ResearchItem]] = None
+    ) -> AsyncGenerator[str, None]:
+        """
+        Generate full article using LLM with streaming output
+
+        Args:
+            request: Article generation request with outline
+            research_items: Optional research items for context
+
+        Yields:
+            Chunks of article content in Markdown
+        """
+        # Build variables
+        style_desc = self._get_style_description(request.style)
+        research_context = self._format_research_context(research_items or [])
+
+        variables = {
+            "outline": request.outline,
+            "style": style_desc,
+            "research_context": research_context,
+        }
+
+        # Get template
+        template_id = request.template_id or "default_article"
+        template = self.prompt_manager.get_template(template_id)
+
+        if template:
+            prompt = self.prompt_manager.render_template(template_id, variables)
+        else:
+            # Fallback prompt
+            prompt = f"""请根据以下大纲撰写一篇微信公众号文章：
+
+大纲：
+{request.outline}
+
+风格：{style_desc}
+
+请直接返回Markdown格式的文章内容。"""
+
+        # Call LLM with streaming
+        messages = [
+            Message(role="system", content="你是一个专业的公众号文章写手。"),
+            Message(role="user", content=prompt)
+        ]
+
+        print(f"DEBUG: Generating article stream with outline (first 200 chars): {request.outline[:200]}...")
+
+        try:
+            async for chunk in self.llm_client.chat_stream(
+                messages=messages,
+                temperature=0.8,
+                max_tokens=3000
+            ):
+                yield chunk
+
+        except Exception as e:
+            print(f"Error generating article stream: {e}")
+            import traceback
+            traceback.print_exc()
+            yield "\n\n文章生成失败，请重试。"
 
     async def optimize_title(
         self,

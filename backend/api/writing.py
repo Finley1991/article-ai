@@ -2,7 +2,9 @@
 Writing API - Article writing endpoints (outline, article, title)
 """
 from fastapi import APIRouter, HTTPException, Depends
-from typing import List, Dict, Any
+from fastapi.responses import StreamingResponse
+from typing import List, Dict, Any, AsyncGenerator
+import json
 
 from models.schemas import (
     OutlineGenerateRequest,
@@ -115,6 +117,57 @@ async def generate_article(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate article: {str(e)}")
+
+
+async def generate_stream(
+    request: ArticleGenerateRequest,
+    agent: WriterAgent
+) -> AsyncGenerator[str, None]:
+    """Generator for streaming article content"""
+    # Load project for research context
+    project = _load_project(request.project_id)
+    research_items = project.research
+
+    full_content = ""
+
+    try:
+        async for chunk in agent.generate_article_stream(request, research_items):
+            full_content += chunk
+            # Format as SSE
+            data = json.dumps({"content": chunk, "full_content": full_content}, ensure_ascii=False)
+            yield f"data: {data}\n\n"
+
+        # Save the complete article to project
+        project.content = full_content
+        project.updated_at = __import__("datetime").datetime.now()
+        _save_project(project)
+
+        # Send done signal
+        yield f"data: {json.dumps({'done': True, 'full_content': full_content}, ensure_ascii=False)}\n\n"
+
+    except Exception as e:
+        print(f"Error in stream: {e}")
+        import traceback
+        traceback.print_exc()
+        yield f"data: {json.dumps({'error': str(e)}, ensure_ascii=False)}\n\n"
+
+
+@router.post("/article/stream")
+async def generate_article_stream(
+    request: ArticleGenerateRequest,
+    agent: WriterAgent = Depends(get_agent)
+):
+    """
+    Generate full article from outline using AI with streaming output
+
+    Args:
+        request: Article generation request with outline
+
+    Returns:
+        Stream of article content chunks in SSE format
+    """
+    return StreamingResponse(
+        generate_stream(request, agent), media_type="text/event-stream")
 
 
 @router.post("/title")
