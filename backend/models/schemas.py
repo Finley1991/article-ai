@@ -57,6 +57,54 @@ class TestConnectionResponse(BaseModel):
     message: str
 
 
+# ============== Topic Schemas ==============
+
+class RSSSource(BaseModel):
+    id: str
+    name: str
+    url: str
+    enabled: bool = True
+    source_type: str = "rss"  # "rss", "hot_list", "custom"
+
+
+class HotTrend(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    source: str
+    url: Optional[str] = None
+    score: Optional[float] = None
+    description: Optional[str] = None
+    published_at: Optional[datetime] = None
+
+
+class TopicCandidate(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    description: str
+    angle: str  # The angle/perspective for this topic
+    appeal_score: float = 0.0  # 0-100, how appealing this topic is
+    reason: str = ""  # Why this topic is good
+    tags: List[str] = Field(default_factory=list)
+
+
+class TopicAggregationRequest(BaseModel):
+    sources: Optional[List[str]] = None  # List of source IDs to use, None = all enabled
+    limit: int = 20  # Max trends per source
+
+
+class TopicGenerationRequest(BaseModel):
+    project_id: str
+    user_input: str = ""  # User's keywords/interest direction
+    trends: Optional[List[HotTrend]] = None  # Trends to use (if None, will aggregate)
+    num_topics: int = 10  # Number of topics to generate
+    style: Optional[str] = None  # Optional: "deep_analysis", "light_entertainment", "tutorial", etc.
+
+
+class TopicSelectionRequest(BaseModel):
+    project_id: str
+    topic: TopicCandidate
+
+
 # ============== Project Schemas ==============
 
 class TopicInfo(BaseModel):

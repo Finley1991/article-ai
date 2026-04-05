@@ -1,0 +1,169 @@
+"""
+RSS and Hot Trend Aggregator
+Aggregates trends from various RSS feeds and hot lists
+"""
+import feedparser
+import aiohttp
+import asyncio
+from typing import List, Dict, Any, Optional
+from datetime import datetime
+import uuid
+
+from models.schemas import RSSSource, HotTrend
+
+
+# Default RSS sources - popular Chinese tech/social hot lists
+DEFAULT_SOURCES: List[RSSSource] = [
+    RSSSource(
+        id="zhihu_hot",
+        name="知乎热榜",
+        url="https://www.zhihu.com/rss",
+        enabled=True,
+        source_type="hot_list"
+    ),
+    RSSSource(
+        id="weibo_hot",
+        name="微博热搜",
+        url="https://weibo.com/hot/search",
+        enabled=True,
+        source_type="hot_list"
+    ),
+    RSSSource(
+        id="36kr",
+        name="36氪",
+        url="https://36kr.com/feed",
+        enabled=True,
+        source_type="rss"
+    ),
+    RSSSource(
+        id="techcrunch_cn",
+        name="TechCrunch 中文",
+        url="https://techcrunch.cn/feed/",
+        enabled=True,
+        source_type="rss"
+    ),
+]
+
+
+class RSSAggregator:
+    def __init__(self):
+        self._sources: Dict[str, RSSSource] = {s.id: s for s in DEFAULT_SOURCES}
+
+    def get_sources(self) -> List[RSSSource]:
+        """Get all available sources"""
+        return list(self._sources.values())
+
+    def get_source(self, source_id: str) -> Optional[RSSSource]:
+        """Get a specific source by ID"""
+        return self._sources.get(source_id)
+
+    async def _parse_rss_feed(self, source: RSSSource) -> List[HotTrend]:
+        """Parse a single RSS feed"""
+        trends: List[HotTrend] = []
+
+        try:
+            # Use feedparser to parse the feed
+            feed = feedparser.parse(source.url)
+
+            for entry in feed.entries[:20]:  # Limit to 20 entries
+                # Parse published date if available
+                published_at = None
+                if hasattr(entry, 'published_parsed') and entry.published_parsed:
+                    try:
+                        published_at = datetime(*entry.published_parsed[:6])
+                    except (ValueError, TypeError):
+                        pass
+
+                # Get description/summary
+                description = ""
+                if hasattr(entry, 'summary'):
+                    description = entry.summary
+                elif hasattr(entry, 'description'):
+                    description = entry.description
+
+                # Get URL
+                url = getattr(entry, 'link', None)
+
+                trend = HotTrend(
+                    id=str(uuid.uuid4()),
+                    title=getattr(entry, 'title', 'Untitled'),
+                    source=source.name,
+                    url=url,
+                    score=None,
+                    description=description[:200] if description else None,
+                    published_at=published_at
+                )
+                trends.append(trend)
+
+        except Exception as e:
+            print(f"Error parsing RSS feed {source.name}: {e}")
+
+        return trends
+
+    async def _fetch_hot_list(self, source: RSSSource) -> List[HotTrend]:
+        """Fetch from a hot list (non-RSS) - placeholder implementation"""
+        # For now, return empty - these would need custom scrapers
+        # In a real implementation, you'd add scrapers for each hot list
+        return []
+
+    async def aggregate_trends(
+        self,
+        source_ids: Optional[List[str]] = None,
+        limit_per_source: int = 20
+    ) -> List[HotTrend]:
+        """
+        Aggregate trends from multiple sources
+
+        Args:
+            source_ids: List of source IDs to use, None = all enabled sources
+            limit_per_source: Maximum trends per source
+
+        Returns:
+            List of hot trends, sorted by relevance (newest first)
+        """
+        all_trends: List[HotTrend] = []
+
+        # Determine which sources to use
+        sources_to_use: List[RSSSource] = []
+        if source_ids:
+            for sid in source_ids:
+                source = self._sources.get(sid)
+                if source and source.enabled:
+                    sources_to_use.append(source)
+        else:
+            sources_to_use = [s for s in self._sources.values() if s.enabled]
+
+        # Fetch from all sources in parallel
+        tasks = []
+        for source in sources_to_use:
+            if source.source_type == "rss":
+                tasks.append(self._parse_rss_feed(source))
+            else:
+                tasks.append(self._fetch_hot_list(source))
+
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Collect results
+        for result in results:
+            if isinstance(result, list):
+                all_trends.extend(result[:limit_per_source])
+
+        # Sort by published date (newest first)
+        all_trends.sort(
+            key=lambda t: t.published_at or datetime.min,
+            reverse=True
+        )
+
+        return all_trends
+
+
+# Singleton instance
+_aggregator: Optional[RSSAggregator] = None
+
+
+def get_rss_aggregator() -> RSSAggregator:
+    """Get the RSS aggregator singleton"""
+    global _aggregator
+    if _aggregator is None:
+        _aggregator = RSSAggregator()
+    return _aggregator

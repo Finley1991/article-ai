@@ -1,2 +1,3 @@
 from .settings import router as settings
 from .projects import router as projects
+from .topics import router as topics
