@@ -125,12 +125,11 @@ class LLMClient:
                     "model": self.config.model,
                     "messages": [{"role": m.role, "content": m.content} for m in messages],
                     "stream": False,
+                    "think": False,
                     "options": {
                         "temperature": temperature,
                     },
                 }
-                if max_tokens:
-                    payload["options"]["num_predict"] = max_tokens
             else:
                 url = f"{self.config.base_url}/v1/chat/completions"
                 payload = {
