@@ -165,6 +165,32 @@ class ResearchItem(BaseModel):
     confirmed: bool = False
 
 
+class SearchResult(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    url: str
+    snippet: str  # Preview snippet from search
+    source: str   # "tavily", "bing", etc.
+    score: Optional[float] = None
+    raw_content: Optional[str] = None  # Full content if available
+
+
+class SearchRequest(BaseModel):
+    project_id: str
+    query: str
+    num_results: int = 15  # Default: 10-20 results
+
+
+class SummarizeRequest(BaseModel):
+    project_id: str
+    search_results: List[SearchResult]
+
+
+class ConfirmResearchRequest(BaseModel):
+    project_id: str
+    research_items: List[ResearchItem]
+
+
 class ImageItem(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     url: str = ""
