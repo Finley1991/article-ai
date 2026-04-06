@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { getProject, updateProject, generateOutline, optimizeTitle } from '../services/api';
-import type { Project, ProjectUpdate } from '../types';
+import type { Project, ProjectUpdate, ResearchItem } from '../types';
+import ResearchPanel from '../components/ResearchPanel';
 
 const styleOptions = [
   { value: 'deep_analysis', label: '深度分析' },
@@ -401,6 +402,14 @@ export default function ArticleWriter() {
               )}
             </div>
           </div>
+
+          {/* Research Panel */}
+          <ResearchPanel
+            projectId={project.id}
+            onResearchUpdate={(research: ResearchItem[]) => {
+              setProject(prev => prev ? { ...prev, research } : null);
+            }}
+          />
 
           {/* Title Options */}
           {currentStep === 'title' && titleOptions.length > 0 && (

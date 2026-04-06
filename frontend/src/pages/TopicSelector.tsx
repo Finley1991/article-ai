@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, Sparkles, Check, Loader2 } from 'lucide-react';
 import { getProject } from '../services/api';
 import { aggregateTrends, generateTopics, selectTopic } from '../services/api';
-import type { Project, HotTrend, TopicCandidate } from '../types';
+import type { Project, HotTrend, TopicCandidate, ResearchItem } from '../types';
+import ResearchPanel from '../components/ResearchPanel';
 
 const styleOptions = [
   { value: 'deep_analysis', label: '深度分析' },
@@ -201,6 +202,14 @@ export default function TopicSelector() {
               )}
             </div>
           </div>
+
+          {/* Research Panel */}
+          <ResearchPanel
+            projectId={project.id}
+            onResearchUpdate={(research: ResearchItem[]) => {
+              setProject(prev => prev ? { ...prev, research } : null);
+            }}
+          />
         </div>
 
         {/* Right Column: Generated Topics */}
