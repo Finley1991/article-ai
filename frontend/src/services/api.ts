@@ -25,6 +25,15 @@ import type {
   SearchResponse,
   SummarizeResponse,
   ResearchResponse,
+  ImageSource,
+  ImageSearchResult,
+  ImageSearchRequest,
+  ImageGenerateRequest,
+  SelectImagesRequest,
+  ImageSearchResponse,
+  ImageGenerateResponse,
+  ImagesResponse,
+  ImageItem,
 } from '../types';
 
 const api = axios.create({
@@ -173,6 +182,33 @@ export const confirmResearch = async (data: ConfirmResearchRequest): Promise<{ s
 
 export const getResearch = async (projectId: string): Promise<ResearchResponse> => {
   const response = await api.get(`/research/${projectId}`);
+  return response.data;
+};
+
+// ============ Image API ============
+
+export const searchImages = async (data: ImageSearchRequest): Promise<ImageSearchResponse> => {
+  const response = await api.post('/images/search', data);
+  return response.data;
+};
+
+export const generateImage = async (data: ImageGenerateRequest): Promise<ImageGenerateResponse> => {
+  const response = await api.post('/images/generate', data);
+  return response.data;
+};
+
+export const getImages = async (projectId: string): Promise<ImagesResponse> => {
+  const response = await api.get(`/images/${projectId}`);
+  return response.data;
+};
+
+export const selectImages = async (data: SelectImagesRequest): Promise<{ success: boolean; project: Project }> => {
+  const response = await api.post('/images/select', data);
+  return response.data;
+};
+
+export const deleteImage = async (projectId: string, imageId: string): Promise<{ success: boolean }> => {
+  const response = await api.delete(`/images/${projectId}/${imageId}`);
   return response.data;
 };
 
