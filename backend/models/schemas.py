@@ -191,6 +191,27 @@ class ConfirmResearchRequest(BaseModel):
     research_items: List[ResearchItem]
 
 
+class ImageSource(str, Enum):
+    """图片来源枚举"""
+    TAVILY = "tavily"
+    UNSPLASH = "unsplash"
+    PEXELS = "pexels"
+    COMFYUI = "comfyui"
+
+
+class ImageSearchResult(BaseModel):
+    """图片搜索结果（临时结果，未保存到项目）"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    url: str
+    thumbnail_url: Optional[str] = None
+    width: Optional[int] = None
+    height: Optional[int] = None
+    source: ImageSource
+    title: Optional[str] = None
+    author: Optional[str] = None
+    attribution: Optional[str] = None  # Unsplash/Pexels 署名
+
+
 class ImageItem(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     url: str = ""
@@ -236,3 +257,51 @@ class ProjectUpdate(BaseModel):
     research: Optional[List[ResearchItem]] = None
     images: Optional[List[ImageItem]] = None
     review: Optional[ReviewScore] = None
+
+
+# ============== Image Schemas ==============
+
+class ImageSearchRequest(BaseModel):
+    """图片搜索请求"""
+    project_id: str
+    query: str
+    source: ImageSource = ImageSource.TAVILY
+    num_results: int = 20
+
+
+class ImageGenerateRequest(BaseModel):
+    """图片生成请求"""
+    project_id: str
+    prompt: str
+    negative_prompt: str = ""
+    width: int = 1024
+    height: int = 1024
+    steps: int = 30
+    cfg: float = 7.0
+    sampler_name: Optional[str] = None
+    seed: int = 0
+
+
+class SelectImagesRequest(BaseModel):
+    """选择/保存图片请求"""
+    project_id: str
+    images: List[ImageItem]
+    mark_as_selected: bool = True  # true=设为精选, false=仅保存
+
+
+class ImageSearchResponse(BaseModel):
+    """图片搜索响应"""
+    success: bool
+    results: List[ImageSearchResult]
+
+
+class ImageGenerateResponse(BaseModel):
+    """图片生成响应"""
+    success: bool
+    image: Optional[ImageItem] = None
+
+
+class ImagesResponse(BaseModel):
+    """获取项目图片响应"""
+    success: bool
+    images: List[ImageItem]
