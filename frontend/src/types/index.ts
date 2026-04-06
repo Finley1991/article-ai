@@ -208,3 +208,46 @@ export interface TitleResponse {
   success: boolean;
   titles: string[];
 }
+
+// ============== Research Types ==============
+
+export interface SearchResult {
+  id: string;
+  title: string;
+  url: string;
+  snippet: string;
+  source: string;
+  score?: number;
+  raw_content?: string;
+}
+
+export interface SearchRequest {
+  project_id: string;
+  query: string;
+  num_results?: number;
+}
+
+export interface SummarizeRequest {
+  project_id: string;
+  search_results: SearchResult[];
+}
+
+export interface ConfirmResearchRequest {
+  project_id: string;
+  research_items: ResearchItem[];
+}
+
+export interface SearchResponse {
+  success: boolean;
+  results: SearchResult[];
+}
+
+export interface SummarizeResponse {
+  success: boolean;
+  research_items: ResearchItem[];
+}
+
+export interface ResearchResponse {
+  success: boolean;
+  research: ResearchItem[];
+}

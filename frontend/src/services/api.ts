@@ -19,6 +19,12 @@ import type {
   OutlineResponse,
   ArticleResponse,
   TitleResponse,
+  SearchRequest,
+  SummarizeRequest,
+  ConfirmResearchRequest,
+  SearchResponse,
+  SummarizeResponse,
+  ResearchResponse,
 } from '../types';
 
 const api = axios.create({
@@ -146,6 +152,27 @@ export const updateTemplate = async (templateId: string, template: PromptTemplat
 
 export const deleteTemplate = async (templateId: string): Promise<{ success: boolean; message: string }> => {
   const response = await api.delete(`/writing/templates/${templateId}`);
+  return response.data;
+};
+
+// Research API
+export const searchResearch = async (data: SearchRequest): Promise<SearchResponse> => {
+  const response = await api.post('/research/search', data);
+  return response.data;
+};
+
+export const summarizeResearch = async (data: SummarizeRequest): Promise<SummarizeResponse> => {
+  const response = await api.post('/research/summarize', data);
+  return response.data;
+};
+
+export const confirmResearch = async (data: ConfirmResearchRequest): Promise<{ success: boolean; project: Project }> => {
+  const response = await api.post('/research/confirm', data);
+  return response.data;
+};
+
+export const getResearch = async (projectId: string): Promise<ResearchResponse> => {
+  const response = await api.get(`/research/${projectId}`);
   return response.data;
 };
 

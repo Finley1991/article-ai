@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { getProject, updateProject } from '../services/api';
-import { generateOutline, generateArticle, optimizeTitle } from '../services/api';
+import { getProject, updateProject, generateOutline, optimizeTitle } from '../services/api';
 import type { Project, ProjectUpdate } from '../types';
 
 const styleOptions = [
