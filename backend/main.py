@@ -1,13 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
+from pathlib import Path
 import uvicorn
 
 from config import get_settings, load_runtime_config
-from api import settings, projects, topics, writing, research
-
-# Import other routers later as we build them
-# from api import research, images, review, formatting
+from api import settings, projects, topics, writing, research, images
 
 
 @asynccontextmanager
@@ -36,15 +35,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files for images
+images_path = settings_obj.data_dir / "images"
+images_path.mkdir(parents=True, exist_ok=True)
+app.mount("/api/images/static", StaticFiles(directory=str(images_path)), name="images")
+
 # Register routers
 app.include_router(settings, prefix="/api/settings", tags=["settings"])
 app.include_router(projects, prefix="/api/projects", tags=["projects"])
 app.include_router(topics, prefix="/api/topics", tags=["topics"])
 app.include_router(writing, prefix="/api/writing", tags=["writing"])
 app.include_router(research, prefix="/api/research", tags=["research"])
-# app.include_router(images, prefix="/api/images", tags=["images"])
-# app.include_router(review, prefix="/api/review", tags=["review"])
-# app.include_router(formatting, prefix="/api/formatting", tags=["formatting"])
+app.include_router(images, prefix="/api/images", tags=["images"])
 
 
 @app.get("/api/health")
