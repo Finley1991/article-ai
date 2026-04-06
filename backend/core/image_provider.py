@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Optional
 import logging
 
-from config import get_settings
+from config import get_settings, get_runtime_config
 from models.schemas import ImageSearchResult, ImageSource, ImageItem
 
 logger = logging.getLogger(__name__)
@@ -16,20 +16,27 @@ logger = logging.getLogger(__name__)
 
 class ImageProvider:
     def __init__(self):
-        self.settings = get_settings()
-        self.images_dir = self.settings.data_dir / "images"
+        settings = get_settings()
+        runtime_config = get_runtime_config()
+
+        # Merge runtime config
+        self.tavily_api_key = runtime_config.get("tavily", {}).get("api_key", settings.tavily_api_key)
+        self.unsplash_access_key = runtime_config.get("image_apis", {}).get("unsplash_access_key", settings.unsplash_access_key)
+        self.pexels_api_key = runtime_config.get("image_apis", {}).get("pexels_api_key", settings.pexels_api_key)
+
+        self.images_dir = settings.data_dir / "images"
         self.images_dir.mkdir(parents=True, exist_ok=True)
 
     async def search_tavily(
         self, query: str, num_results: int = 20
     ) -> List[ImageSearchResult]:
         """Search images using Tavily API"""
-        if not self.settings.tavily_api_key:
+        if not self.tavily_api_key:
             raise Exception("Tavily API key not configured")
 
         url = "https://api.tavily.com/search"
         payload = {
-            "api_key": self.settings.tavily_api_key,
+            "api_key": self.tavily_api_key,
             "query": query,
             "search_depth": "basic",
             "include_images": True,
@@ -63,14 +70,14 @@ class ImageProvider:
         self, query: str, num_results: int = 20
     ) -> List[ImageSearchResult]:
         """Search images using Unsplash API"""
-        if not self.settings.unsplash_access_key:
+        if not self.unsplash_access_key:
             raise Exception("Unsplash access key not configured")
 
         url = "https://api.unsplash.com/search/photos"
         params = {
             "query": query,
             "per_page": min(num_results, 30),
-            "client_id": self.settings.unsplash_access_key,
+            "client_id": self.unsplash_access_key,
         }
 
         try:
@@ -103,7 +110,7 @@ class ImageProvider:
         self, query: str, num_results: int = 20
     ) -> List[ImageSearchResult]:
         """Search images using Pexels API"""
-        if not self.settings.pexels_api_key:
+        if not self.pexels_api_key:
             raise Exception("Pexels API key not configured")
 
         url = "https://api.pexels.com/v1/search"
@@ -112,7 +119,7 @@ class ImageProvider:
             "per_page": min(num_results, 80),
         }
         headers = {
-            "Authorization": self.settings.pexels_api_key
+            "Authorization": self.pexels_api_key
         }
 
         try:

@@ -11,7 +11,7 @@ import uuid
 import logging
 from pathlib import Path
 
-from config import get_settings
+from config import get_settings, get_runtime_config
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +100,13 @@ DEFAULT_MAPPINGS = {
 class ComfyUIClient:
     def __init__(self, api_url: Optional[str] = None):
         settings = get_settings()
-        self.api_url = api_url or settings.comfyui_base_url
+        runtime_config = get_runtime_config()
+
+        # Get from runtime config if available, otherwise use env/defaults
+        comfyui_config = runtime_config.get("comfyui", {})
+        base_url = comfyui_config.get("base_url", settings.comfyui_base_url)
+
+        self.api_url = api_url or base_url
         self.client_id = str(uuid.uuid4())
 
     async def check_connection(self) -> bool:
