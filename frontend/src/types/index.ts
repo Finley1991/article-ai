@@ -251,3 +251,59 @@ export interface ResearchResponse {
   success: boolean;
   research: ResearchItem[];
 }
+
+// ============== Image Types ==============
+
+export type ImageSource = 'tavily' | 'unsplash' | 'pexels' | 'comfyui';
+
+export interface ImageSearchResult {
+  id: string;
+  url: string;
+  thumbnail_url?: string;
+  width?: number;
+  height?: number;
+  source: ImageSource;
+  title?: string;
+  author?: string;
+  attribution?: string;
+}
+
+export interface ImageSearchRequest {
+  project_id: string;
+  query: string;
+  source?: ImageSource;
+  num_results?: number;
+}
+
+export interface ImageGenerateRequest {
+  project_id: string;
+  prompt: string;
+  negative_prompt?: string;
+  width?: number;
+  height?: number;
+  steps?: number;
+  cfg?: number;
+  sampler_name?: string;
+  seed?: number;
+}
+
+export interface SelectImagesRequest {
+  project_id: string;
+  images: ImageItem[];
+  mark_as_selected?: boolean;
+}
+
+export interface ImageSearchResponse {
+  success: boolean;
+  results: ImageSearchResult[];
+}
+
+export interface ImageGenerateResponse {
+  success: boolean;
+  image?: ImageItem;
+}
+
+export interface ImagesResponse {
+  success: boolean;
+  images: ImageItem[];
+}
