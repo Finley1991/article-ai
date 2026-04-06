@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 
 from config import get_settings, load_runtime_config
-from api import settings, projects, topics, writing
+from api import settings, projects, topics, writing, research
 
 # Import other routers later as we build them
 # from api import research, images, review, formatting
@@ -41,7 +41,7 @@ app.include_router(settings, prefix="/api/settings", tags=["settings"])
 app.include_router(projects, prefix="/api/projects", tags=["projects"])
 app.include_router(topics, prefix="/api/topics", tags=["topics"])
 app.include_router(writing, prefix="/api/writing", tags=["writing"])
-# app.include_router(research, prefix="/api/research", tags=["research"])
+app.include_router(research, prefix="/api/research", tags=["research"])
 # app.include_router(images, prefix="/api/images", tags=["images"])
 # app.include_router(review, prefix="/api/review", tags=["review"])
 # app.include_router(formatting, prefix="/api/formatting", tags=["formatting"])
