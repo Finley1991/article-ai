@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2 } from 'lucide-react';
+import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2, Image as ImageIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { getProject, updateProject, generateOutline, optimizeTitle } from '../services/api';
-import type { Project, ProjectUpdate, ResearchItem } from '../types';
+import { getProject, updateProject, generateOutline, optimizeTitle, getImages } from '../services/api';
+import type { Project, ProjectUpdate, ResearchItem, ImageItem } from '../types';
 import ResearchPanel from '../components/ResearchPanel';
+import ImagePanel from '../components/ImagePanel';
 
 const styleOptions = [
   { value: 'deep_analysis', label: '深度分析' },
@@ -33,6 +34,10 @@ export default function ArticleWriter() {
   const [copied, setCopied] = useState(false);
   const [streamingContent, setStreamingContent] = useState<string>('');
 
+  // Image panel state
+  const [showImagePanel, setShowImagePanel] = useState(false);
+  const [projectImages, setProjectImages] = useState<ImageItem[]>([]);
+
   useEffect(() => {
     if (id) {
       loadData(id);
@@ -49,11 +54,29 @@ export default function ArticleWriter() {
       if (data.title) {
         setSelectedTitle(data.title);
       }
+      // Load project images
+      try {
+        const imagesResp = await getImages(projectId);
+        setProjectImages(imagesResp.images);
+      } catch (e) {
+        // Ignore if images can't be loaded
+      }
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleInsertImage = (imageUrl: string) => {
+    if (!project) return;
+    const markdown = `![图片](${imageUrl})\n\n`;
+    // Update the project content with inserted image
+    const newContent = (project.content || '') + markdown;
+    const updatedProject = { ...project, content: newContent };
+    setProject(updatedProject);
+    // Also save to backend
+    updateProject(project.id, { content: newContent });
   };
 
   const handleGenerateOutline = async () => {
@@ -450,16 +473,50 @@ export default function ArticleWriter() {
             </div>
           )}
 
-          {/* Article Preview */}
-          {(currentStep === 'article' || currentStep === 'title') && (project.content || streamingContent) && (
+          {/* Article Editor */}
+          {(currentStep === 'article' || currentStep === 'title') && (
             <div className="card p-6">
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Sparkles size={20} />
-                {generatingArticle ? '正在生成...' : '文章预览'}
-              </h2>
-              <div className="prose dark:prose-invert max-w-none">
-                <ReactMarkdown>{streamingContent || project.content}</ReactMarkdown>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold flex items-center gap-2">
+                  <Sparkles size={20} />
+                  {generatingArticle ? '正在生成...' : '文章编辑'}
+                </h2>
+                <button
+                  onClick={() => setShowImagePanel(true)}
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  title="插入图片"
+                >
+                  <ImageIcon size={20} />
+                </button>
               </div>
+              {streamingContent ? (
+                <div className="prose dark:prose-invert max-w-none">
+                  <ReactMarkdown>{streamingContent}</ReactMarkdown>
+                </div>
+              ) : (
+                <textarea
+                  value={project.content || ''}
+                  onChange={(e) => {
+                    if (project) {
+                      const updated = { ...project, content: e.target.value };
+                      setProject(updated);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (project) {
+                      updateProject(project.id, { content: project.content });
+                    }
+                  }}
+                  className="w-full h-96 input resize-none font-mono text-sm"
+                  placeholder="文章内容..."
+                />
+              )}
+              {!streamingContent && project.content && (
+                <div className="mt-4 prose dark:prose-invert max-w-none border-t pt-4">
+                  <h3 className="text-sm font-medium mb-2">预览</h3>
+                  <ReactMarkdown>{project.content}</ReactMarkdown>
+                </div>
+              )}
               {generatingArticle && (
                 <div className="mt-4 flex items-center gap-2 text-sm text-gray-500">
                   <Loader2 size={16} className="animate-spin" />
@@ -480,6 +537,17 @@ export default function ArticleWriter() {
           )}
         </div>
       </div>
+
+      {/* Image Panel */}
+      {project && (
+        <ImagePanel
+          projectId={project.id}
+          isOpen={showImagePanel}
+          onClose={() => setShowImagePanel(false)}
+          onInsert={handleInsertImage}
+          onUpdate={setProjectImages}
+        />
+      )}
     </div>
   );
 }
