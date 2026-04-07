@@ -212,6 +212,37 @@ class ImageSearchResult(BaseModel):
     attribution: Optional[str] = None  # Unsplash/Pexels 署名
 
 
+class ReviewDimension(str, Enum):
+    """评分维度枚举"""
+    TITLE = "title"
+    STRUCTURE = "structure"
+    LOGIC = "logic"
+    READABILITY = "readability"
+    INNOVATION = "innovation"
+    INFORMATIVENESS = "informativeness"
+    TIMELINESS = "timeliness"
+    PRACTICALITY = "practicality"
+    APPEAL = "appeal"
+    RESONANCE = "resonance"
+    TITLE_CTR = "title_ctr"
+
+
+class DimensionScore(BaseModel):
+    """单个维度评分"""
+    dimension: ReviewDimension
+    score: int  # 1-5 星
+    comment: str  # 简短评价
+
+
+class ContentVersion(BaseModel):
+    """文章内容版本"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    content: str
+    version_type: str  # "original", "reviewed", "user_edited"
+    created_at: datetime = Field(default_factory=datetime.now)
+    description: str = ""  # 版本说明，如"AI 润色版"
+
+
 class ImageItem(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     url: str = ""
@@ -222,12 +253,11 @@ class ImageItem(BaseModel):
 
 
 class ReviewScore(BaseModel):
-    title_score: int = 0
-    structure_score: int = 0
-    logic_score: int = 0
-    readability_score: int = 0
-    overall_score: int = 0
-    suggestions: List[str] = Field(default_factory=list)
+    """审稿评分"""
+    overall_score: int  # 1-5 星，总体评分
+    dimension_scores: List[DimensionScore]  # 各维度详细评分
+    suggestions: List[str] = Field(default_factory=list)  # 改进建议
+    reviewed_at: Optional[datetime] = None
 
 
 class Project(BaseModel):
@@ -240,6 +270,8 @@ class Project(BaseModel):
     research: List[ResearchItem] = Field(default_factory=list)
     images: List[ImageItem] = Field(default_factory=list)
     review: Optional[ReviewScore] = None
+    content_versions: List[ContentVersion] = Field(default_factory=list)
+    current_version_id: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 
@@ -305,3 +337,43 @@ class ImagesResponse(BaseModel):
     """获取项目图片响应"""
     success: bool
     images: List[ImageItem]
+
+
+# ============== Review Schemas ==============
+
+class ReviewScoreRequest(BaseModel):
+    """AI 评分请求"""
+    project_id: str
+
+
+class ReviewPolishRequest(BaseModel):
+    """AI 润色请求"""
+    project_id: str
+
+
+class VersionSwitchRequest(BaseModel):
+    """切换版本请求"""
+    version_id: str
+
+
+class ReviewCompleteRequest(BaseModel):
+    """完成审稿请求"""
+    project_id: str
+
+
+class ReviewScoreResponse(BaseModel):
+    """AI 评分响应"""
+    success: bool
+    review: ReviewScore
+
+
+class ReviewPolishResponse(BaseModel):
+    """AI 润色响应"""
+    success: bool
+    project: Project
+
+
+class VersionsResponse(BaseModel):
+    """获取版本列表响应"""
+    success: bool
+    versions: List[ContentVersion]
