@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sparkles, Check, Star, Loader2, RotateCcw, FileText, Copy } from 'lucide-react';
+import { ArrowLeft, Sparkles, Check, Star, Loader2, FileText, Copy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { getProject, scoreArticle, polishArticle, getVersions, switchVersion, completeReview } from '../services/api';
-import type { Project, ReviewScore, ContentVersion } from '../types';
+import type { Project, ContentVersion } from '../types';
 
 // Dimension display names
 const DIMENSION_NAMES: Record<string, string> = {
@@ -210,143 +210,223 @@ export default function ReviewPage() {
         </button>
       </div>
 
+      {/* Tab Navigation */}
+      <div className="card p-2 mb-6 flex gap-2">
+        <button
+          onClick={() => setActiveTab('scoring')}
+          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'scoring'
+              ? 'bg-primary-500 text-white'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
+        >
+          评分
+        </button>
+        <button
+          onClick={() => setActiveTab('preview')}
+          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'preview'
+              ? 'bg-primary-500 text-white'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
+        >
+          文章预览
+        </button>
+        <button
+          onClick={() => setActiveTab('formatting')}
+          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'formatting'
+              ? 'bg-primary-500 text-white'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
+        >
+          排版
+        </button>
+      </div>
+
       <div className="grid gap-8 lg:grid-cols-3">
-        {/* Left Column: Scoring Panel */}
-        <div className="space-y-6">
-          {/* Overall Score */}
-          {review && (
-            <div className="card p-6">
-              <h2 className="text-lg font-semibold mb-4">总体评分</h2>
-              <div className="text-center">
-                <div className="text-5xl font-bold text-primary-600 mb-2">
-                  {review.overall_score}
-                </div>
-                <StarRating score={review.overall_score} />
-                {review.reviewed_at && (
-                  <p className="text-sm text-gray-500 mt-2">
-                    {new Date(review.reviewed_at).toLocaleString('zh-CN')}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Dimension Scores */}
-          {review && (
-            <div className="card p-6">
-              <h2 className="text-lg font-semibold mb-4">各维度评分</h2>
-              <div className="space-y-3">
-                {review.dimension_scores.map((ds) => (
-                  <div key={ds.dimension} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">
-                        {DIMENSION_NAMES[ds.dimension] || ds.dimension}
-                      </span>
-                      <StarRating score={ds.score} />
-                    </div>
-                    {ds.comment && (
-                      <p className="text-xs text-gray-500">{ds.comment}</p>
-                    )}
+        {activeTab === 'scoring' && (
+          <div className="space-y-6">
+            {/* Overall Score */}
+            {review && (
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold mb-4">总体评分</h2>
+                <div className="text-center">
+                  <div className="text-5xl font-bold text-primary-600 mb-2">
+                    {review.overall_score}
                   </div>
-                ))}
+                  <StarRating score={review.overall_score} />
+                  {review.reviewed_at && (
+                    <p className="text-sm text-gray-500 mt-2">
+                      {new Date(review.reviewed_at).toLocaleString('zh-CN')}
+                    </p>
+                  )}
+                </div>
               </div>
+            )}
+
+            {/* Dimension Scores */}
+            {review && (
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold mb-4">各维度评分</h2>
+                <div className="space-y-3">
+                  {review.dimension_scores.map((ds) => (
+                    <div key={ds.dimension} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">
+                          {DIMENSION_NAMES[ds.dimension] || ds.dimension}
+                        </span>
+                        <StarRating score={ds.score} />
+                      </div>
+                      {ds.comment && (
+                        <p className="text-xs text-gray-500">{ds.comment}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Suggestions */}
+            {review && review.suggestions.length > 0 && (
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold mb-4">改进建议</h2>
+                <ul className="space-y-2">
+                  {review.suggestions.map((suggestion, index) => (
+                    <li key={index} className="text-sm text-gray-600 dark:text-gray-300 flex gap-2">
+                      <span className="text-primary-500">•</span>
+                      {suggestion}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="card p-6 space-y-4">
+              <button
+                onClick={handleScore}
+                disabled={scoring}
+                className="btn btn-primary w-full flex items-center justify-center gap-2"
+              >
+                {scoring ? (
+                  <>
+                    <Loader2 size={20} className="animate-spin" />
+                    评分中...
+                  </>
+                ) : (
+                  <>
+                    <Star size={20} />
+                    AI 评分
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={handlePolish}
+                disabled={polishing || !project.content}
+                className="btn btn-secondary w-full flex items-center justify-center gap-2"
+              >
+                {polishing ? (
+                  <>
+                    <Loader2 size={20} className="animate-spin" />
+                    润色中...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={20} />
+                    AI 润色
+                  </>
+                )}
+              </button>
             </div>
-          )}
-
-          {/* Suggestions */}
-          {review && review.suggestions.length > 0 && (
-            <div className="card p-6">
-              <h2 className="text-lg font-semibold mb-4">改进建议</h2>
-              <ul className="space-y-2">
-                {review.suggestions.map((suggestion, index) => (
-                  <li key={index} className="text-sm text-gray-600 dark:text-gray-300 flex gap-2">
-                    <span className="text-primary-500">•</span>
-                    {suggestion}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="card p-6 space-y-4">
-            <button
-              onClick={handleScore}
-              disabled={scoring}
-              className="btn btn-primary w-full flex items-center justify-center gap-2"
-            >
-              {scoring ? (
-                <>
-                  <Loader2 size={20} className="animate-spin" />
-                  评分中...
-                </>
-              ) : (
-                <>
-                  <Star size={20} />
-                  AI 评分
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={handlePolish}
-              disabled={polishing || !project.content}
-              className="btn btn-secondary w-full flex items-center justify-center gap-2"
-            >
-              {polishing ? (
-                <>
-                  <Loader2 size={20} className="animate-spin" />
-                  润色中...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={20} />
-                  AI 润色
-                </>
-              )}
-            </button>
           </div>
-        </div>
+        )}
 
         {/* Right Column: Content Preview */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Version Selector */}
-          {versions.length > 0 && (
-            <div className="card p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">版本</h2>
-                <select
-                  value={selectedVersionId}
-                  onChange={(e) => handleSwitchVersion(e.target.value)}
-                  disabled={switchingVersion}
-                  className="input w-64"
+          {activeTab === 'preview' && (
+            <>
+              {/* Version Selector */}
+              {versions.length > 0 && (
+                <div className="card p-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">版本</h2>
+                    <select
+                      value={selectedVersionId}
+                      onChange={(e) => handleSwitchVersion(e.target.value)}
+                      disabled={switchingVersion}
+                      className="input w-64"
+                    >
+                      {versions.map((version) => (
+                        <option key={version.id} value={version.id}>
+                          {version.description} ({new Date(version.created_at).toLocaleString('zh-CN')})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* Article Preview */}
+              <div className="card p-6">
+                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <FileText size={20} />
+                  文章预览
+                </h2>
+                {project.content ? (
+                  <div className="prose dark:prose-invert max-w-none">
+                    <ReactMarkdown>{project.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <div className="text-gray-500 text-center py-12">
+                    暂无文章内容
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {activeTab === 'formatting' && (
+            <div className="space-y-4">
+              {/* Copy Button */}
+              <div className="card p-6">
+                <button
+                  onClick={handleCopyToClipboard}
+                  disabled={!project?.content}
+                  className="btn btn-primary w-full flex items-center justify-center gap-2"
                 >
-                  {versions.map((version) => (
-                    <option key={version.id} value={version.id}>
-                      {version.description} ({new Date(version.created_at).toLocaleString('zh-CN')})
-                    </option>
-                  ))}
-                </select>
+                  {copied ? (
+                    <>
+                      <Check size={20} />
+                      已复制
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={20} />
+                      复制文章内容到剪贴板
+                    </>
+                  )}
+                </button>
+                {!project?.content && (
+                  <p className="text-sm text-gray-500 mt-2 text-center">
+                    暂无文章内容可复制
+                  </p>
+                )}
+              </div>
+
+              {/* doocs/md iframe */}
+              <div className="card p-0 overflow-hidden">
+                <iframe
+                  src="https://md.doocs.org"
+                  className="w-full border-0"
+                  style={{ height: '80vh' }}
+                  title="doocs/md 微信排版编辑器"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                />
               </div>
             </div>
           )}
-
-          {/* Article Preview */}
-          <div className="card p-6">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <FileText size={20} />
-              文章预览
-            </h2>
-            {project.content ? (
-              <div className="prose dark:prose-invert max-w-none">
-                <ReactMarkdown>{project.content}</ReactMarkdown>
-              </div>
-            ) : (
-              <div className="text-gray-500 text-center py-12">
-                暂无文章内容
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
