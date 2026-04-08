@@ -1,13 +1,23 @@
-from fastapi import APIRouter, HTTPException
-from typing import List
+from fastapi import APIRouter, HTTPException, Query
+from typing import List, Optional
 from pathlib import Path
 import json
 from datetime import datetime
+from pydantic import BaseModel
 
 from models.schemas import Project, ProjectCreate, ProjectUpdate, ProjectStatus
 from config import get_settings
 
 router = APIRouter()
+
+
+class BatchDeleteRequest(BaseModel):
+    project_ids: List[str]
+
+
+class BatchDeleteResponse(BaseModel):
+    success: bool
+    deleted_count: int
 
 
 def _get_project_path(project_id: str) -> Path:
@@ -40,8 +50,15 @@ def _save_project(project: Project) -> None:
 
 
 @router.get("", response_model=List[Project])
-async def list_projects():
-    """List all projects"""
+async def list_projects(
+    search: Optional[str] = Query(None, description="Search by title"),
+    status: Optional[ProjectStatus] = Query(None, description="Filter by status"),
+    date_from: Optional[str] = Query(None, description="Filter by date from (ISO format)"),
+    date_to: Optional[str] = Query(None, description="Filter by date to (ISO format)"),
+    order_by: Optional[str] = Query("updated_at", description="Order by field: updated_at, created_at, title"),
+    order_dir: Optional[str] = Query("desc", description="Order direction: asc, desc"),
+):
+    """List all projects with filtering and sorting"""
     settings = get_settings()
     projects = []
 
@@ -58,9 +75,49 @@ async def list_projects():
             print(f"Error loading project {path}: {e}")
             continue
 
-    # Sort by updated_at descending
-    projects.sort(key=lambda p: p.updated_at, reverse=True)
-    return projects
+    # Apply filters
+    filtered_projects = projects
+
+    # Search filter
+    if search:
+        search_lower = search.lower()
+        filtered_projects = [
+            p for p in filtered_projects
+            if search_lower in p.title.lower()
+        ]
+
+    # Status filter
+    if status:
+        filtered_projects = [
+            p for p in filtered_projects
+            if p.status == status
+        ]
+
+    # Date filter
+    if date_from:
+        from_date = datetime.fromisoformat(date_from)
+        filtered_projects = [
+            p for p in filtered_projects
+            if p.updated_at >= from_date
+        ]
+
+    if date_to:
+        to_date = datetime.fromisoformat(date_to)
+        filtered_projects = [
+            p for p in filtered_projects
+            if p.updated_at <= to_date
+        ]
+
+    # Sort
+    reverse = order_dir == "desc"
+    if order_by == "title":
+        filtered_projects.sort(key=lambda p: p.title.lower(), reverse=reverse)
+    elif order_by == "created_at":
+        filtered_projects.sort(key=lambda p: p.created_at, reverse=reverse)
+    else:  # updated_at (default)
+        filtered_projects.sort(key=lambda p: p.updated_at, reverse=reverse)
+
+    return filtered_projects
 
 
 @router.post("", response_model=Project)
@@ -103,3 +160,15 @@ async def delete_project(project_id: str):
         raise HTTPException(status_code=404, detail="Project not found")
     path.unlink()
     return {"success": True, "message": "Project deleted"}
+
+
+@router.post("/batch-delete", response_model=BatchDeleteResponse)
+async def batch_delete_projects(request: BatchDeleteRequest):
+    """Batch delete multiple projects"""
+    deleted_count = 0
+    for project_id in request.project_ids:
+        path = _get_project_path(project_id)
+        if path.exists():
+            path.unlink()
+            deleted_count += 1
+    return BatchDeleteResponse(success=True, deleted_count=deleted_count)
