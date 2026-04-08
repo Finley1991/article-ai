@@ -5,6 +5,9 @@ import type {
   Project,
   ProjectCreate,
   ProjectUpdate,
+  ProjectListQuery,
+  BatchDeleteRequest,
+  BatchDeleteResponse,
   LLMConfig,
   RSSSource,
   HotTrend,
@@ -34,6 +37,17 @@ import type {
   ImageGenerateResponse,
   ImagesResponse,
   ImageItem,
+  ReviewScore,
+  ReviewDimension,
+  DimensionScore,
+  ContentVersion,
+  ReviewScoreRequest,
+  ReviewPolishRequest,
+  VersionSwitchRequest,
+  ReviewCompleteRequest,
+  ReviewScoreResponse,
+  ReviewPolishResponse,
+  VersionsResponse,
 } from '../types';
 
 const api = axios.create({
@@ -76,8 +90,19 @@ export const testTavilyConnection = async (): Promise<TestConnectionResponse> =>
 };
 
 // Projects API
-export const listProjects = async (): Promise<Project[]> => {
-  const response = await api.get('/projects');
+export const listProjects = async (query?: ProjectListQuery): Promise<Project[]> => {
+  const params = new URLSearchParams();
+  if (query) {
+    if (query.search) params.append('search', query.search);
+    if (query.status) params.append('status', query.status);
+    if (query.date_from) params.append('date_from', query.date_from);
+    if (query.date_to) params.append('date_to', query.date_to);
+    if (query.order_by) params.append('order_by', query.order_by);
+    if (query.order_dir) params.append('order_dir', query.order_dir);
+  }
+  const queryString = params.toString();
+  const url = queryString ? `/projects?${queryString}` : '/projects';
+  const response = await api.get(url);
   return response.data;
 };
 
@@ -98,6 +123,11 @@ export const updateProject = async (id: string, data: ProjectUpdate): Promise<Pr
 
 export const deleteProject = async (id: string): Promise<void> => {
   await api.delete(`/projects/${id}`);
+};
+
+export const batchDeleteProjects = async (data: BatchDeleteRequest): Promise<BatchDeleteResponse> => {
+  const response = await api.post('/projects/batch-delete', data);
+  return response.data;
 };
 
 // Topics API
@@ -209,6 +239,33 @@ export const selectImages = async (data: SelectImagesRequest): Promise<{ success
 
 export const deleteImage = async (projectId: string, imageId: string): Promise<{ success: boolean }> => {
   const response = await api.delete(`/images/${projectId}/${imageId}`);
+  return response.data;
+};
+
+// ============ Review API ============
+
+export const scoreArticle = async (data: ReviewScoreRequest): Promise<ReviewScoreResponse> => {
+  const response = await api.post('/review/score', data);
+  return response.data;
+};
+
+export const polishArticle = async (data: ReviewPolishRequest): Promise<ReviewPolishResponse> => {
+  const response = await api.post('/review/polish', data);
+  return response.data;
+};
+
+export const getVersions = async (projectId: string): Promise<VersionsResponse> => {
+  const response = await api.get(`/review/versions/${projectId}`);
+  return response.data;
+};
+
+export const switchVersion = async (projectId: string, data: VersionSwitchRequest): Promise<ReviewPolishResponse> => {
+  const response = await api.post(`/review/versions/${projectId}/switch`, data);
+  return response.data;
+};
+
+export const completeReview = async (data: ReviewCompleteRequest): Promise<ReviewPolishResponse> => {
+  const response = await api.post('/review/complete', data);
   return response.data;
 };
 
