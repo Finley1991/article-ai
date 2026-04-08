@@ -60,13 +60,27 @@ export interface ImageItem {
   selected: boolean;
 }
 
+export type ReviewDimension = 'title' | 'structure' | 'logic' | 'readability' | 'innovation' | 'informativeness' | 'timeliness' | 'practicality' | 'appeal' | 'resonance' | 'title_ctr';
+
+export interface DimensionScore {
+  dimension: ReviewDimension;
+  score: number; // 1-5 stars
+  comment: string;
+}
+
 export interface ReviewScore {
-  title_score: number;
-  structure_score: number;
-  logic_score: number;
-  readability_score: number;
-  overall_score: number;
+  overall_score: number; // 1-5 stars
+  dimension_scores: DimensionScore[];
   suggestions: string[];
+  reviewed_at?: string;
+}
+
+export interface ContentVersion {
+  id: string;
+  content: string;
+  version_type: 'original' | 'reviewed' | 'user_edited';
+  created_at: string;
+  description: string;
 }
 
 export interface Project {
@@ -79,6 +93,8 @@ export interface Project {
   research: ResearchItem[];
   images: ImageItem[];
   review?: ReviewScore;
+  content_versions: ContentVersion[];
+  current_version_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -306,4 +322,57 @@ export interface ImageGenerateResponse {
 export interface ImagesResponse {
   success: boolean;
   images: ImageItem[];
+}
+
+// ============== Review Types ==============
+
+export interface ReviewScoreRequest {
+  project_id: string;
+}
+
+export interface ReviewPolishRequest {
+  project_id: string;
+}
+
+export interface VersionSwitchRequest {
+  version_id: string;
+}
+
+export interface ReviewCompleteRequest {
+  project_id: string;
+}
+
+export interface ReviewScoreResponse {
+  success: boolean;
+  review: ReviewScore;
+}
+
+export interface ReviewPolishResponse {
+  success: boolean;
+  project: Project;
+}
+
+export interface VersionsResponse {
+  success: boolean;
+  versions: ContentVersion[];
+}
+
+// ============== Article Management Types ==============
+
+export interface ProjectListQuery {
+  search?: string;
+  status?: ProjectStatus;
+  date_from?: string;
+  date_to?: string;
+  order_by?: 'updated_at' | 'created_at' | 'title';
+  order_dir?: 'asc' | 'desc';
+}
+
+export interface BatchDeleteRequest {
+  project_ids: string[];
+}
+
+export interface BatchDeleteResponse {
+  success: boolean;
+  deleted_count: number;
 }
