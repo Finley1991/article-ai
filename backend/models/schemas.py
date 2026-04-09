@@ -377,3 +377,33 @@ class VersionsResponse(BaseModel):
     """获取版本列表响应"""
     success: bool
     versions: List[ContentVersion]
+
+
+# ============== Prompt Management Schemas ==============
+
+class PromptCreate(BaseModel):
+    """创建提示词请求"""
+    name: str
+    description: str
+    category: str
+    content: str
+
+
+class PromptUpdate(BaseModel):
+    """更新提示词请求"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    content: Optional[str] = None
+
+
+class PromptsResponse(BaseModel):
+    """获取提示词列表响应"""
+    success: bool
+    templates: List[PromptTemplate]
+
+
+class PromptResponse(BaseModel):
+    """获取单个提示词响应"""
+    success: bool
+    template: Optional[PromptTemplate] = None
