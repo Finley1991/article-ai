@@ -194,6 +194,47 @@ export const deleteTemplate = async (templateId: string): Promise<{ success: boo
   return response.data;
 };
 
+// Prompts Management API
+export async function getPrompts(category?: string): Promise<PromptTemplate[]> {
+  const params = category ? `?category=${encodeURIComponent(category)}` : '';
+  const response = await api.get(`/prompts${params}`);
+  return response.data.templates;
+}
+
+export async function getPrompt(id: string): Promise<PromptTemplate> {
+  const response = await api.get(`/prompts/${id}`);
+  return response.data.template;
+}
+
+export async function createPrompt(prompt: {
+  name: string;
+  description: string;
+  category: string;
+  content: string;
+}): Promise<PromptTemplate> {
+  const response = await api.post('/prompts', prompt);
+  return response.data.template;
+}
+
+export async function updatePrompt(id: string, prompt: {
+  name?: string;
+  description?: string;
+  category?: string;
+  content?: string;
+}): Promise<PromptTemplate> {
+  const response = await api.put(`/prompts/${id}`, prompt);
+  return response.data.template;
+}
+
+export async function deletePrompt(id: string): Promise<void> {
+  await api.delete(`/prompts/${id}`);
+}
+
+export async function resetPrompt(id: string): Promise<PromptTemplate> {
+  const response = await api.post(`/prompts/${id}/reset`);
+  return response.data.template;
+}
+
 // Research API
 export const searchResearch = async (data: SearchRequest): Promise<SearchResponse> => {
   const response = await api.post('/research/search', data);
