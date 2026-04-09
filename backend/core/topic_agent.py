@@ -12,46 +12,13 @@ from models.schemas import (
     TopicGenerationRequest,
 )
 from core.llm_client import get_llm_client, Message
-
-
-TOPIC_GENERATION_PROMPT = """你是一个专业的微信公众号选题专家。你的任务是根据提供的热点趋势和用户输入，生成吸引人的公众号文章选题。
-
-## 输入信息
-{input_context}
-
-## 要求
-1. 生成 {num_topics} 个选题
-2. 每个选题需要包含：
-   - 标题：吸引人的文章标题，20-30字左右
-   - 简述：100字左右的选题描述
-   - 角度：这个选题的独特视角或切入点
-   - 吸引力评分：0-100分，评估这个选题的吸引力
-   - 理由：为什么这个选题会吸引读者
-   - 标签：3-5个相关标签
-
-3. 选题风格：{style}
-4. 结合热点趋势和用户输入，创造有独特视角的选题
-5. 避免过于同质化的内容，追求差异化
-
-请以JSON格式返回，格式如下：
-{{
-    "topics": [
-        {{
-            "title": "选题标题",
-            "description": "选题描述",
-            "angle": "独特角度",
-            "appeal_score": 85,
-            "reason": "选题理由",
-            "tags": ["标签1", "标签2", "标签3"]
-        }}
-    ]
-}}
-"""
+from core.prompt_manager import get_prompt_manager
 
 
 class TopicAgent:
     def __init__(self):
         self.llm_client = get_llm_client()
+        self.prompt_manager = get_prompt_manager()
 
     def _build_context(
         self,
@@ -184,12 +151,29 @@ class TopicAgent:
         }
         style = style_map.get(request.style, "平衡深度和可读性，适合微信公众号读者")
 
-        # Build prompt
-        prompt = TOPIC_GENERATION_PROMPT.format(
-            input_context=context,
-            num_topics=request.num_topics,
-            style=style
-        )
+        # Build prompt using prompt_manager
+        variables = {
+            "input_context": context,
+            "num_topics": str(request.num_topics),
+            "style": style
+        }
+        template_id = getattr(request, "template_id", "default_topic_generation")
+        template = self.prompt_manager.get_template(template_id)
+
+        if template:
+            prompt = self.prompt_manager.render_template(template_id, variables)
+        else:
+            # Fallback prompt
+            prompt = f"""你是一个专业的微信公众号选题专家。你的任务是根据提供的热点趋势和用户输入，生成吸引人的公众号文章选题。
+
+## 输入信息
+{context}
+
+## 要求
+1. 生成 {request.num_topics} 个选题
+2. 选题风格：{style}
+
+请以JSON格式返回。"""
 
         # Call LLM
         messages = [
