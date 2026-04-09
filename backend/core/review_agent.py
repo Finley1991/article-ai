@@ -13,67 +13,15 @@ from models.schemas import (
     Project,
 )
 from core.llm_client import get_llm_client, Message
+from core.prompt_manager import get_prompt_manager
 
 
-REVIEW_PROMPT = """你是一个专业的文章审稿人。请从以下 11 个维度对文章进行评分（1-5星）：
-
-1. title - 标题吸引力
-2. structure - 文章结构
-3. logic - 逻辑连贯性
-4. readability - 可读性
-5. innovation - 创新性
-6. informativeness - 信息量
-7. timeliness - 时效性
-8. practicality - 实用性
-9. appeal - 吸引力
-10. resonance - 共鸣度
-11. title_ctr - 标题点击率预估
-
-输出 JSON 格式：
-{{
-  "overall_score": 1-5,
-  "dimension_scores": [
-    {{"dimension": "title", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "structure", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "logic", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "readability", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "innovation", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "informativeness", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "timeliness", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "practicality", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "appeal", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "resonance", "score": 1-5, "comment": "简短评价"}},
-    {{"dimension": "title_ctr", "score": 1-5, "comment": "简短评价"}}
-  ],
-  "suggestions": ["建议1", "建议2", "建议3"]
-}}
-
-文章标题：{title}
-
-文章内容：
-{content}
-"""
-
-POLISH_PROMPT = """你是一个专业的文章编辑。请对以下文章进行润色，提升文章质量：
-
-要求：
-1. 保持原文核心观点不变
-2. 优化语言表达，使其更流畅自然
-3. 提升文章的可读性和吸引力
-4. 修正可能存在的逻辑问题
-
-只返回润色后的文章内容，不要其他解释。
-
-文章标题：{title}
-
-文章内容：
-{content}
-"""
 
 
 class ReviewAgent:
     def __init__(self):
         self.llm_client = get_llm_client()
+        self.prompt_manager = get_prompt_manager()
 
     async def score_article(self, project: Project) -> ReviewScore:
         """
@@ -103,7 +51,26 @@ class ReviewAgent:
                 reviewed_at=datetime.now()
             )
 
-        prompt = REVIEW_PROMPT.format(title=title, content=content[:4000])
+        # Build prompt using prompt_manager
+        variables = {
+            "title": title,
+            "content": content[:4000]
+        }
+        template_id = "default_review_score"
+        template = self.prompt_manager.get_template(template_id)
+
+        if template:
+            prompt = self.prompt_manager.render_template(template_id, variables)
+        else:
+            # Fallback prompt
+            prompt = f"""你是一个专业的文章审稿人。请从 11 个维度对文章进行评分。
+
+文章标题：{title}
+
+文章内容：
+{content[:4000]}
+
+请以JSON格式返回评分结果。"""
 
         messages = [
             Message(role="system", content="你是一个专业的文章审稿人，评价客观公正。"),
@@ -197,7 +164,26 @@ class ReviewAgent:
         if not content:
             return content
 
-        prompt = POLISH_PROMPT.format(title=title, content=content)
+        # Build prompt using prompt_manager
+        variables = {
+            "title": title,
+            "content": content
+        }
+        template_id = "default_review_polish"
+        template = self.prompt_manager.get_template(template_id)
+
+        if template:
+            prompt = self.prompt_manager.render_template(template_id, variables)
+        else:
+            # Fallback prompt
+            prompt = f"""你是一个专业的文章编辑。请对以下文章进行润色，提升文章质量。
+
+文章标题：{title}
+
+文章内容：
+{content}
+
+只返回润色后的文章内容。"""
 
         messages = [
             Message(role="system", content="你是一个专业的文章编辑，擅长润色提升文章质量。"),
