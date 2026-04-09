@@ -376,3 +376,21 @@ export interface BatchDeleteResponse {
   success: boolean;
   deleted_count: number;
 }
+
+// ============== Lazy Writer Types ==============
+
+export type LazyWriteStatus = 'creating_project' | 'searching' | 'generating_article' |
+                              'generating_images' | 'inserting_images' | 'completed' | 'failed';
+
+export interface LazyWriteRequest {
+  topic: string;
+}
+
+export interface LazyWriteStatusResponse {
+  task_id?: string;
+  status: LazyWriteStatus;
+  message: string;
+  progress: number;
+  project_id?: string;
+  error?: string;
+}
