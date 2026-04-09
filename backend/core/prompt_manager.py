@@ -100,6 +100,131 @@ DEFAULT_TITLE_TEMPLATE = PromptTemplate(
     is_default=True
 )
 
+DEFAULT_TOPIC_GENERATION_TEMPLATE = PromptTemplate(
+    id="default_topic_generation",
+    name="选题生成",
+    description="根据热点趋势和用户输入生成公众号文章选题",
+    category="topic",
+    content="""你是一个专业的微信公众号选题专家。你的任务是根据提供的热点趋势和用户输入，生成吸引人的公众号文章选题。
+
+## 输入信息
+{input_context}
+
+## 要求
+1. 生成 {num_topics} 个选题
+2. 每个选题需要包含：
+   - 标题：吸引人的文章标题，20-30字左右
+   - 简述：100字左右的选题描述
+   - 角度：这个选题的独特视角或切入点
+   - 吸引力评分：0-100分，评估这个选题的吸引力
+   - 理由：为什么这个选题会吸引读者
+   - 标签：3-5个相关标签
+
+3. 选题风格：{style}
+4. 结合热点趋势和用户输入，创造有独特视角的选题
+5. 避免过于同质化的内容，追求差异化
+
+请以JSON格式返回，格式如下：
+{{
+    "topics": [
+        {{
+            "title": "选题标题",
+            "description": "选题描述",
+            "angle": "独特角度",
+            "appeal_score": 85,
+            "reason": "选题理由",
+            "tags": ["标签1", "标签2", "标签3"]
+        }}
+    ]
+}}""",
+    variables=["input_context", "num_topics", "style"],
+    is_default=True
+)
+
+DEFAULT_RESEARCH_SUMMARY_TEMPLATE = PromptTemplate(
+    id="default_research_summary",
+    name="研究摘要",
+    description="为搜索结果生成摘要",
+    category="research",
+    content="""请为以下内容生成摘要：
+
+标题：{title}
+内容：{snippet}
+
+直接输出摘要，不要其他文字。""",
+    variables=["title", "snippet"],
+    is_default=True
+)
+
+DEFAULT_REVIEW_SCORE_TEMPLATE = PromptTemplate(
+    id="default_review_score",
+    name="文章评分",
+    description="从11个维度对文章进行评分",
+    category="review",
+    content="""你是一个专业的文章审稿人。请从以下 11 个维度对文章进行评分（1-5星）：
+
+1. title - 标题吸引力
+2. structure - 文章结构
+3. logic - 逻辑连贯性
+4. readability - 可读性
+5. innovation - 创新性
+6. informativeness - 信息量
+7. timeliness - 时效性
+8. practicality - 实用性
+9. appeal - 吸引力
+10. resonance - 共鸣度
+11. title_ctr - 标题点击率预估
+
+输出 JSON 格式：
+{{
+  "overall_score": 1-5,
+  "dimension_scores": [
+    {{"dimension": "title", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "structure", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "logic", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "readability", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "innovation", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "informativeness", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "timeliness", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "practicality", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "appeal", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "resonance", "score": 1-5, "comment": "简短评价"}},
+    {{"dimension": "title_ctr", "score": 1-5, "comment": "简短评价"}}
+  ],
+  "suggestions": ["建议1", "建议2", "建议3"]
+}}
+
+文章标题：{title}
+
+文章内容：
+{content}""",
+    variables=["title", "content"],
+    is_default=True
+)
+
+DEFAULT_REVIEW_POLISH_TEMPLATE = PromptTemplate(
+    id="default_review_polish",
+    name="文章润色",
+    description="对文章进行润色提升质量",
+    category="review",
+    content="""你是一个专业的文章编辑。请对以下文章进行润色，提升文章质量：
+
+要求：
+1. 保持原文核心观点不变
+2. 优化语言表达，使其更流畅自然
+3. 提升文章的可读性和吸引力
+4. 修正可能存在的逻辑问题
+
+只返回润色后的文章内容，不要其他解释。
+
+文章标题：{title}
+
+文章内容：
+{content}""",
+    variables=["title", "content"],
+    is_default=True
+)
+
 
 class PromptManager:
     def __init__(self):
@@ -112,6 +237,10 @@ class PromptManager:
         self._templates[DEFAULT_OUTLINE_TEMPLATE.id] = DEFAULT_OUTLINE_TEMPLATE
         self._templates[DEFAULT_ARTICLE_TEMPLATE.id] = DEFAULT_ARTICLE_TEMPLATE
         self._templates[DEFAULT_TITLE_TEMPLATE.id] = DEFAULT_TITLE_TEMPLATE
+        self._templates[DEFAULT_TOPIC_GENERATION_TEMPLATE.id] = DEFAULT_TOPIC_GENERATION_TEMPLATE
+        self._templates[DEFAULT_RESEARCH_SUMMARY_TEMPLATE.id] = DEFAULT_RESEARCH_SUMMARY_TEMPLATE
+        self._templates[DEFAULT_REVIEW_SCORE_TEMPLATE.id] = DEFAULT_REVIEW_SCORE_TEMPLATE
+        self._templates[DEFAULT_REVIEW_POLISH_TEMPLATE.id] = DEFAULT_REVIEW_POLISH_TEMPLATE
 
         # Load custom templates from file
         settings = get_settings()
@@ -183,6 +312,33 @@ class PromptManager:
         del self._templates[template_id]
         self._save_templates()
         return True
+
+    def reset_template(self, template_id: str) -> Optional[PromptTemplate]:
+        """Reset a default template to its original content"""
+        # Find the default template
+        default_templates = [
+            DEFAULT_OUTLINE_TEMPLATE,
+            DEFAULT_ARTICLE_TEMPLATE,
+            DEFAULT_TITLE_TEMPLATE,
+            DEFAULT_TOPIC_GENERATION_TEMPLATE,
+            DEFAULT_RESEARCH_SUMMARY_TEMPLATE,
+            DEFAULT_REVIEW_SCORE_TEMPLATE,
+            DEFAULT_REVIEW_POLISH_TEMPLATE,
+        ]
+
+        default = None
+        for dt in default_templates:
+            if dt.id == template_id:
+                default = dt
+                break
+
+        if not default:
+            return None
+
+        # Restore the default template
+        self._templates[template_id] = default.model_copy()
+        self._save_templates()
+        return self._templates[template_id]
 
     def render_template(
         self,
