@@ -407,3 +407,42 @@ class PromptResponse(BaseModel):
     """获取单个提示词响应"""
     success: bool
     template: Optional[PromptTemplate] = None
+
+
+# ============== Lazy Writer Schemas ==============
+
+class LazyWriteStatus(str, Enum):
+    """懒人写文状态枚举"""
+    CREATING_PROJECT = "creating_project"
+    SEARCHING = "searching"
+    GENERATING_ARTICLE = "generating_article"
+    GENERATING_IMAGES = "generating_images"
+    INSERTING_IMAGES = "inserting_images"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class LazyWriteRequest(BaseModel):
+    """懒人写文启动请求"""
+    topic: str
+
+
+class LazyWriteStatusResponse(BaseModel):
+    """懒人写文状态响应"""
+    task_id: Optional[str] = None
+    status: LazyWriteStatus
+    message: str
+    progress: int  # 0-100
+    project_id: Optional[str] = None
+    error: Optional[str] = None
+
+
+class LazyWriteTask(BaseModel):
+    """懒人写文任务（内存存储）"""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    status: LazyWriteStatus = LazyWriteStatus.CREATING_PROJECT
+    message: str = "正在创建项目..."
+    progress: int = 0
+    project_id: Optional[str] = None
+    error: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.now)
