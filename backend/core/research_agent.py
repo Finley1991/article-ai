@@ -14,12 +14,6 @@ from core.llm_client import get_llm_client, Message
 from core.prompt_manager import get_prompt_manager
 
 
-SUMMARY_PROMPT = """请为以下内容生成摘要：
-
-标题：{title}
-内容：{snippet}
-
-直接输出摘要，不要其他文字。"""
 
 
 class ResearchAgent:
@@ -71,10 +65,24 @@ class ResearchAgent:
         print(f"DEBUG: Generating summary for: {result.title}")
         print(f"DEBUG: Snippet length: {len(result.snippet)}")
 
-        prompt = SUMMARY_PROMPT.format(
-            title=result.title,
-            snippet=result.snippet[:1000]  # Limit snippet length
-        )
+        # Build prompt using prompt_manager
+        variables = {
+            "title": result.title,
+            "snippet": result.snippet[:1000]
+        }
+        template_id = "default_research_summary"
+        template = self.prompt_manager.get_template(template_id)
+
+        if template:
+            prompt = self.prompt_manager.render_template(template_id, variables)
+        else:
+            # Fallback prompt
+            prompt = f"""请为以下内容生成摘要：
+
+标题：{result.title}
+内容：{result.snippet[:1000]}
+
+直接输出摘要，不要其他文字。"""
 
         messages = [
             Message(role="user", content=prompt)
