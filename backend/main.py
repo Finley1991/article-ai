@@ -6,7 +6,7 @@ from pathlib import Path
 import uvicorn
 
 from config import get_settings, load_runtime_config
-from api import settings, projects, topics, writing, research, images, review, prompts
+from api import settings, projects, topics, writing, research, images, review, prompts, lazy_writer
 
 
 @asynccontextmanager
@@ -49,6 +49,7 @@ app.include_router(research, prefix="/api/research", tags=["research"])
 app.include_router(images, prefix="/api/images", tags=["images"])
 app.include_router(review, prefix="/api/review", tags=["review"])
 app.include_router(prompts.router, prefix="/api/prompts", tags=["prompts"])
+app.include_router(lazy_writer.router, prefix="/api/lazy-writer", tags=["lazy-writer"])
 
 
 @app.get("/api/health")
