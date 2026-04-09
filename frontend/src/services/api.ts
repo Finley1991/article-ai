@@ -48,6 +48,8 @@ import type {
   ReviewScoreResponse,
   ReviewPolishResponse,
   VersionsResponse,
+  LazyWriteRequest,
+  LazyWriteStatusResponse,
 } from '../types';
 
 const api = axios.create({
@@ -307,6 +309,18 @@ export const switchVersion = async (projectId: string, data: VersionSwitchReques
 
 export const completeReview = async (data: ReviewCompleteRequest): Promise<ReviewPolishResponse> => {
   const response = await api.post('/review/complete', data);
+  return response.data;
+};
+
+// ============ Lazy Writer API ============
+
+export const startLazyWrite = async (topic: string): Promise<LazyWriteStatusResponse> => {
+  const response = await api.post('/lazy-writer/start', { topic });
+  return response.data;
+};
+
+export const getLazyWriteStatus = async (taskId: string): Promise<LazyWriteStatusResponse> => {
+  const response = await api.get(`/lazy-writer/status/${taskId}`);
   return response.data;
 };
 
