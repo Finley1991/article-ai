@@ -14,12 +14,12 @@ from core.llm_client import get_llm_client, Message
 from core.prompt_manager import get_prompt_manager
 
 
-SUMMARY_PROMPT = """你是一个专业的内容摘要专家。请为以下搜索结果生成一个简洁、准确的摘要。
+SUMMARY_PROMPT = """请为以下内容生成摘要：
 
 标题：{title}
-内容片段：{snippet}
+内容：{snippet}
 
-请生成一个 50-100 字的摘要，概括这篇文章的核心要点。请直接返回摘要，不要包含其他内容。"""
+直接输出摘要，不要其他文字。"""
 
 
 class ResearchAgent:
@@ -45,8 +45,14 @@ class ResearchAgent:
     ) -> List[ResearchItem]:
         """Generate AI summaries for selected search results"""
         research_items = []
+        print(f"DEBUG: summarize() called with {len(search_results)} results")
 
-        for result in search_results:
+        for i, result in enumerate(search_results):
+            print(f"DEBUG: Result {i} type: {type(result)}")
+            print(f"DEBUG: Result {i} dict: {result.model_dump() if hasattr(result, 'model_dump') else result}")
+            print(f"DEBUG: Result {i} - title: '{result.title}', snippet: '{result.snippet}'")
+            print(f"DEBUG: Result {i} - has snippet: {hasattr(result, 'snippet')}, has content: {hasattr(result, 'content')}")
+
             summary = await self._generate_summary(result)
             research_item = ResearchItem(
                 id=str(uuid.uuid4()),
@@ -62,27 +68,43 @@ class ResearchAgent:
 
     async def _generate_summary(self, result: SearchResult) -> str:
         """Generate summary for a single search result"""
+        print(f"DEBUG: Generating summary for: {result.title}")
+        print(f"DEBUG: Snippet length: {len(result.snippet)}")
+
         prompt = SUMMARY_PROMPT.format(
             title=result.title,
             snippet=result.snippet[:1000]  # Limit snippet length
         )
 
         messages = [
-            Message(role="system", content="你是一个专业的内容摘要专家。"),
             Message(role="user", content=prompt)
         ]
 
         try:
+            print(f"DEBUG: Calling LLM for summary...")
             response = await self.llm_client.chat(
                 messages=messages,
-                temperature=0.5,
-                max_tokens=200
+                temperature=0.7
             )
-            return response.strip()
+            print(f"DEBUG: LLM response received: '{response}'")
+            stripped = response.strip()
+            print(f"DEBUG: Stripped response: '{stripped}'")
+
+            # If response is empty, use fallback
+            if not stripped:
+                print(f"DEBUG: Response is empty, using fallback")
+                fallback = result.snippet[:100] + "..."
+                return fallback
+
+            return stripped
         except Exception as e:
             print(f"Error generating summary: {e}")
+            import traceback
+            traceback.print_exc()
             # Fallback to first 100 chars of snippet
-            return result.snippet[:100] + "..."
+            fallback = result.snippet[:100] + "..."
+            print(f"DEBUG: Using fallback: '{fallback}'")
+            return fallback
 
 
 # Singleton instance

@@ -5,6 +5,7 @@ import SettingsPage from './pages/Settings';
 import ProjectEditor from './pages/ProjectEditor';
 import TopicSelector from './pages/TopicSelector';
 import ArticleWriter from './pages/ArticleWriter';
+import ReviewPage from './pages/ReviewPage';
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
             <Route path="/projects/:id" element={<ProjectEditor />} />
             <Route path="/projects/:id/topics" element={<TopicSelector />} />
             <Route path="/projects/:id/writing" element={<ArticleWriter />} />
+            <Route path="/projects/:id/review" element={<ReviewPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

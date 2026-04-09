@@ -66,7 +66,16 @@ async def summarize(
         List of research items with summaries
     """
     try:
+        print(f"DEBUG: Summarize endpoint called with {len(request.search_results)} results")
+        for i, result in enumerate(request.search_results):
+            print(f"DEBUG: Result {i}: title='{result.title}', snippet='{result.snippet[:50]}...'")
+
         research_items = await agent.summarize(request.search_results)
+
+        print(f"DEBUG: Summarize produced {len(research_items)} items")
+        for i, item in enumerate(research_items):
+            print(f"DEBUG: Item {i}: title='{item.title}', summary='{item.summary}'")
+
         return {
             "success": True,
             "research_items": research_items

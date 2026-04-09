@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, FileText, Sparkles, Loader2, Check, Copy, Wand2, Image as ImageIcon, Star } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { getProject, updateProject, generateOutline, optimizeTitle, getImages } from '../services/api';
 import type { Project, ProjectUpdate, ResearchItem, ImageItem } from '../types';
@@ -273,6 +273,7 @@ export default function ArticleWriter() {
             { id: 'outline', label: '生成大纲', icon: FileText },
             { id: 'article', label: '撰写文章', icon: Sparkles },
             { id: 'title', label: '优化标题', icon: Wand2 },
+            { id: 'review', label: 'AI 审稿', icon: Star },
           ].map((step, index, arr) => {
             const Icon = step.icon;
             const isComplete = index < arr.findIndex(s => s.id === currentStep);
@@ -403,6 +404,15 @@ export default function ArticleWriter() {
                         复制文章
                       </>
                     )}
+                  </button>
+                )}
+                {project.content && (
+                  <button
+                    onClick={() => navigate(`/projects/${project.id}/review`)}
+                    className="btn btn-primary w-full flex items-center justify-center gap-2"
+                  >
+                    <Star size={20} />
+                    下一步：AI 审稿
                   </button>
                 )}
               </>

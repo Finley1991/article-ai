@@ -24,7 +24,7 @@ class LLMConfig(BaseModel):
     provider: LLMProvider = LLMProvider.OLLAMA
     base_url: str = "http://localhost:11434"
     api_key: str = ""
-    model: str = "qwen3.5:35b"
+    model: str = "qwen3.5:9b"
     proxy: Optional[str] = None
 
 

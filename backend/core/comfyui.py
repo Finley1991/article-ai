@@ -16,55 +16,41 @@ from config import get_settings, get_runtime_config
 logger = logging.getLogger(__name__)
 
 
-# Default workflow (simple SDXL workflow)
+# Default workflow (z-image workflow from novelcomic)
 DEFAULT_WORKFLOW = {
     "3": {
         "inputs": {
             "seed": 0,
-            "steps": 30,
-            "cfg": 7.0,
+            "steps": 9,
+            "cfg": 1,
             "sampler_name": "euler",
-            "scheduler": "normal",
-            "denoise": 1.0,
-            "model": ["4", 0],
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": ["16", 0],
             "positive": ["6", 0],
             "negative": ["7", 0],
-            "latent_image": ["5", 0]
+            "latent_image": ["13", 0]
         },
         "class_type": "KSampler"
-    },
-    "4": {
-        "inputs": {
-            "ckpt_name": "sd_xl_base_1.0.safetensors"
-        },
-        "class_type": "CheckpointLoaderSimple"
-    },
-    "5": {
-        "inputs": {
-            "width": 1024,
-            "height": 1024,
-            "batch_size": 1
-        },
-        "class_type": "EmptyLatentImage"
     },
     "6": {
         "inputs": {
             "text": "",
-            "clip": ["4", 1]
+            "clip": ["18", 0]
         },
         "class_type": "CLIPTextEncode"
     },
     "7": {
         "inputs": {
-            "text": "bad anatomy, bad hands",
-            "clip": ["4", 1]
+            "text": "低分辨率，结构错误，手部崩坏，文字，错误，手指缺失，多余手指，手指数量不对，裁剪不当，质量极差，低质量，普通质量，压缩痕迹，签名，水印，用户名，模糊不清",
+            "clip": ["18", 0]
         },
         "class_type": "CLIPTextEncode"
     },
     "8": {
         "inputs": {
             "samples": ["3", 0],
-            "vae": ["4", 2]
+            "vae": ["17", 0]
         },
         "class_type": "VAEDecode"
     },
@@ -74,6 +60,35 @@ DEFAULT_WORKFLOW = {
             "images": ["8", 0]
         },
         "class_type": "SaveImage"
+    },
+    "13": {
+        "inputs": {
+            "width": 1080,
+            "height": 1920,
+            "batch_size": 1
+        },
+        "class_type": "EmptySD3LatentImage"
+    },
+    "16": {
+        "inputs": {
+            "unet_name": "z_image_turbo_bf16 .safetensors",
+            "weight_dtype": "fp8_e4m3fn_fast"
+        },
+        "class_type": "UNETLoader"
+    },
+    "17": {
+        "inputs": {
+            "vae_name": "ae.safetensors"
+        },
+        "class_type": "VAELoader"
+    },
+    "18": {
+        "inputs": {
+            "clip_name": "qwen_3_4b.safetensors",
+            "type": "lumina2",
+            "device": "default"
+        },
+        "class_type": "CLIPLoader"
     }
 }
 
@@ -83,11 +98,11 @@ DEFAULT_MAPPINGS = {
     "positivePromptField": "text",
     "negativePromptNodeId": "7",
     "negativePromptField": "text",
-    "widthNodeId": "5",
+    "widthNodeId": "13",
     "widthField": "width",
-    "heightNodeId": "5",
+    "heightNodeId": "13",
     "heightField": "height",
-    "batchNodeId": "5",
+    "batchNodeId": "13",
     "batchSizeField": "batch_size",
     "samplerNodeId": "3",
     "seedField": "seed",
@@ -95,6 +110,9 @@ DEFAULT_MAPPINGS = {
     "cfgField": "cfg",
     "samplerField": "sampler_name"
 }
+
+# Default prompt prefix
+DEFAULT_PROMPT_PREFIX = "masterpiece, best quality,"
 
 
 class ComfyUIClient:
@@ -165,15 +183,18 @@ class ComfyUIClient:
         mappings: Dict[str, str],
         prompt: str,
         negative_prompt: str = "",
-        width: int = 1024,
-        height: int = 1024,
-        steps: int = 30,
-        cfg: float = 7.0,
+        width: int = 1080,
+        height: int = 1920,
+        steps: int = 9,
+        cfg: float = 1.0,
         sampler_name: Optional[str] = None,
         seed: int = 0,
     ) -> Dict[str, Any]:
         """Apply parameters to workflow"""
         workflow_copy = deepcopy(workflow)
+
+        # Apply prompt prefix
+        prompt = f"{DEFAULT_PROMPT_PREFIX}{prompt}"
 
         if mappings.get("positivePromptNodeId"):
             node = workflow_copy.get(mappings["positivePromptNodeId"], {})
@@ -183,7 +204,7 @@ class ComfyUIClient:
         if mappings.get("negativePromptNodeId"):
             node = workflow_copy.get(mappings["negativePromptNodeId"], {})
             if "inputs" in node:
-                node["inputs"][mappings["negativePromptField"]] = negative_prompt or "bad anatomy, bad hands"
+                node["inputs"][mappings["negativePromptField"]] = negative_prompt or "低分辨率，结构错误，手部崩坏，文字，错误，手指缺失，多余手指，手指数量不对，裁剪不当，质量极差，低质量，普通质量，压缩痕迹，签名，水印，用户名，模糊不清"
 
         if mappings.get("widthNodeId"):
             node = workflow_copy.get(mappings["widthNodeId"], {})
@@ -210,11 +231,11 @@ class ComfyUIClient:
         self,
         prompt: str,
         negative_prompt: str = "",
-        width: int = 1024,
-        height: int = 1024,
-        steps: int = 30,
-        cfg: float = 7.0,
-        sampler_name: Optional[str] = None,
+        width: int = 1080,
+        height: int = 1920,
+        steps: int = 9,
+        cfg: float = 1.0,
+        sampler_name: Optional[str] = "euler",
         seed: int = 0,
     ) -> Optional[bytes]:
         """Generate an image and return the bytes"""

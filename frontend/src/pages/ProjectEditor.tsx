@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Sparkles, PenTool } from 'lucide-react';
+import { ArrowLeft, Save, Sparkles, PenTool, CheckSquare, Layout, CheckCircle2 } from 'lucide-react';
 import { getProject, updateProject } from '../services/api';
 import type { Project, ProjectUpdate } from '../types';
 
@@ -126,6 +126,39 @@ export default function ProjectEditor() {
             <PenTool size={18} />
             开始写稿
           </button>
+        )}
+        {project.status === 'reviewing' && (
+          <button
+            onClick={() => navigate(`/projects/${project.id}/review`)}
+            className="btn btn-primary flex items-center gap-2 mx-auto"
+          >
+            <CheckSquare size={18} />
+            进入审稿
+          </button>
+        )}
+        {project.status === 'formatting' && (
+          <button
+            onClick={() => navigate(`/projects/${project.id}/review`)}
+            className="btn btn-primary flex items-center gap-2 mx-auto"
+          >
+            <Layout size={18} />
+            进入排版
+          </button>
+        )}
+        {project.status === 'completed' && (
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <CheckCircle2 size={24} />
+              <span className="text-lg font-medium">项目已完成！</span>
+            </div>
+            <button
+              onClick={() => navigate(`/projects/${project.id}/review`)}
+              className="btn btn-secondary flex items-center gap-2 mx-auto"
+            >
+              <Layout size={18} />
+              查看项目
+            </button>
+          </div>
         )}
       </div>
     </div>

@@ -45,6 +45,14 @@ def _save_project(project: Project) -> None:
     data = project.model_dump()
     data["created_at"] = data["created_at"].isoformat()
     data["updated_at"] = data["updated_at"].isoformat()
+    # Handle review date
+    if data.get("review") and data["review"].get("reviewed_at"):
+        data["review"]["reviewed_at"] = data["review"]["reviewed_at"].isoformat()
+    # Handle content versions dates
+    if data.get("content_versions"):
+        for version in data["content_versions"]:
+            if version.get("created_at"):
+                version["created_at"] = version["created_at"].isoformat()
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 

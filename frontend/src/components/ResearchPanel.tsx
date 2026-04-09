@@ -74,6 +74,9 @@ export default function ResearchPanel({ projectId, onResearchUpdate }: ResearchP
 
   const handleSummarize = async () => {
     const selected = searchResults.filter(r => selectedResults.includes(r.id));
+    console.log('DEBUG: Selected results for summarize:', selected);
+    console.log('DEBUG: First result snippet:', selected[0]?.snippet);
+    console.log('DEBUG: First result full:', JSON.stringify(selected[0], null, 2));
     if (selected.length === 0) {
       alert('请先选择搜索结果');
       return;
@@ -85,6 +88,8 @@ export default function ResearchPanel({ projectId, onResearchUpdate }: ResearchP
         project_id: projectId,
         search_results: selected,
       });
+      console.log('DEBUG: Summarize response:', response);
+      console.log('DEBUG: Research items:', response.research_items);
       setPendingResearch(response.research_items);
     } catch (error) {
       console.error('Failed to summarize:', error);

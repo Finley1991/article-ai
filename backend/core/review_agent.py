@@ -116,7 +116,7 @@ class ReviewAgent:
             response = await self.llm_client.chat(
                 messages=messages,
                 temperature=0.7,
-                max_tokens=2000
+                max_tokens=8192
             )
 
             print(f"DEBUG: Got score response (length: {len(response)})")
@@ -210,7 +210,7 @@ class ReviewAgent:
             response = await self.llm_client.chat(
                 messages=messages,
                 temperature=0.8,
-                max_tokens=4000
+                max_tokens=8192
             )
 
             result = response.strip()
