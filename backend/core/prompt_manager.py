@@ -225,6 +225,34 @@ DEFAULT_REVIEW_POLISH_TEMPLATE = PromptTemplate(
     is_default=True
 )
 
+DEFAULT_LAZY_WRITER_TEMPLATE = PromptTemplate(
+    id="default_lazy_writer",
+    name="默认懒人写文提示词",
+    description="懒人一键写文使用的默认提示词",
+    category="lazy_writer",
+    content="""你是一个专业的微信公众号文章写作专家。请根据以下搜索结果和用户主题，创作一篇高质量的微信公众号文章。
+
+要求：
+1. 文章结构清晰，包含引人入胜的开头、详细的主体段落和总结性的结尾
+2. 语言生动有趣，符合微信公众号读者的阅读习惯
+3. 合理使用搜索结果中的信息，但不要简单堆砌
+4. 文章长度在1500-2500字左右
+5. 在文章中合适的位置插入图片占位符，格式为：[[IMG_PROMPT: 英文图片描述]]
+   - 图片描述要用英文
+   - 每300-500字插入一张图片
+   - 图片描述要具体、生动，符合上下文内容
+   - 例如：[[IMG_PROMPT: A beautiful sunset over mountain landscape with warm orange colors]]
+
+用户主题：{topic}
+
+搜索结果：
+{search_results}
+
+请开始创作：""",
+    variables=["topic", "search_results"],
+    is_default=True
+)
+
 
 class PromptManager:
     def __init__(self):
@@ -241,6 +269,7 @@ class PromptManager:
         self._templates[DEFAULT_RESEARCH_SUMMARY_TEMPLATE.id] = DEFAULT_RESEARCH_SUMMARY_TEMPLATE
         self._templates[DEFAULT_REVIEW_SCORE_TEMPLATE.id] = DEFAULT_REVIEW_SCORE_TEMPLATE
         self._templates[DEFAULT_REVIEW_POLISH_TEMPLATE.id] = DEFAULT_REVIEW_POLISH_TEMPLATE
+        self._templates[DEFAULT_LAZY_WRITER_TEMPLATE.id] = DEFAULT_LAZY_WRITER_TEMPLATE
 
         # Load custom templates from file
         settings = get_settings()
@@ -324,6 +353,7 @@ class PromptManager:
             DEFAULT_RESEARCH_SUMMARY_TEMPLATE,
             DEFAULT_REVIEW_SCORE_TEMPLATE,
             DEFAULT_REVIEW_POLISH_TEMPLATE,
+            DEFAULT_LAZY_WRITER_TEMPLATE,
         ]
 
         default = None
