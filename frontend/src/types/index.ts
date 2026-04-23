@@ -384,6 +384,8 @@ export type LazyWriteStatus = 'creating_project' | 'searching' | 'generating_art
 
 export interface LazyWriteRequest {
   topic: string;
+  template_id?: string;
+  custom_prompt?: string;
 }
 
 export interface LazyWriteStatusResponse {
