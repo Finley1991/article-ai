@@ -425,6 +425,8 @@ class LazyWriteStatus(str, Enum):
 class LazyWriteRequest(BaseModel):
     """懒人写文启动请求"""
     topic: str
+    template_id: Optional[str] = None
+    custom_prompt: Optional[str] = None
 
 
 class LazyWriteStatusResponse(BaseModel):
