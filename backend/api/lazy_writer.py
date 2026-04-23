@@ -39,7 +39,9 @@ async def start_lazy_write(request: LazyWriteRequest):
             project = await agent.run_full_flow(
                 request.topic,
                 task.id,
-                update_status
+                update_status,
+                request.template_id,
+                request.custom_prompt
             )
             if task.id in _lazy_write_tasks:
                 _lazy_write_tasks[task.id].project_id = project.id
