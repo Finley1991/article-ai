@@ -21,30 +21,10 @@ from models.schemas import (
 from core.llm_client import get_llm_client, Message
 from core.search_provider import get_search_provider
 from core.comfyui import get_comfyui_client
+from core.prompt_manager import get_prompt_manager
 from config import get_settings
 
 logger = logging.getLogger(__name__)
-
-# 用户提供的文章生成提示词
-LAZY_WRITER_PROMPT = """你是一位专业的微信公众号文章写作专家。请根据以下搜索结果和用户主题，创作一篇高质量的微信公众号文章。
-
-要求：
-1. 文章结构清晰，包含引人入胜的开头、详细的正文和总结性的结尾
-2. 语言生动有趣，符合微信公众号读者的阅读习惯
-3. 合理使用搜索结果中的信息，但不要简单堆砌
-4. 文章长度在1500-2500字左右
-5. 在文章中合适的位置插入图片占位符，格式为：[[IMG_PROMPT: 英文图片描述]]
-   - 图片描述要用英文
-   - 每300-500字插入一张图片
-   - 图片描述要具体、生动，符合上下文内容
-   - 例如：[[IMG_PROMPT: A beautiful sunset over mountain landscape with warm orange colors]]
-
-用户主题：{topic}
-
-搜索结果：
-{search_results}
-
-请开始创作："""
 
 
 class LazyWriterAgent:
@@ -53,6 +33,7 @@ class LazyWriterAgent:
         self.llm_client = get_llm_client()
         self.search_provider = get_search_provider()
         self.comfyui_client = get_comfyui_client()
+        self.prompt_manager = get_prompt_manager()
 
     def _load_project(self, project_id: str) -> Project:
         """加载项目"""
@@ -113,7 +94,9 @@ class LazyWriterAgent:
     async def _generate_article(
         self,
         topic: str,
-        search_results: List[SearchResult]
+        search_results: List[SearchResult],
+        template_id: Optional[str] = None,
+        custom_prompt: Optional[str] = None
     ) -> str:
         """使用 LLM 生成文章"""
         # 格式化搜索结果
@@ -123,7 +106,21 @@ class LazyWriterAgent:
         ])
 
         # 构建提示词
-        prompt = LAZY_WRITER_PROMPT.format(
+        if custom_prompt:
+            prompt_template = custom_prompt
+        elif template_id:
+            template = self.prompt_manager.get_template(template_id)
+            if template:
+                prompt_template = template.content
+            else:
+                template = self.prompt_manager.get_template("default_lazy_writer")
+                prompt_template = template.content if template else ""
+        else:
+            template = self.prompt_manager.get_template("default_lazy_writer")
+            prompt_template = template.content if template else ""
+
+        # 替换变量
+        prompt = prompt_template.format(
             topic=topic,
             search_results=search_text
         )
@@ -245,7 +242,9 @@ class LazyWriterAgent:
         self,
         topic: str,
         task_id: str,
-        status_callback: Callable[[LazyWriteStatus, str, int], None]
+        status_callback: Callable[[LazyWriteStatus, str, int], None],
+        template_id: Optional[str] = None,
+        custom_prompt: Optional[str] = None
     ) -> Project:
         """执行完整流程"""
         try:
@@ -260,7 +259,12 @@ class LazyWriterAgent:
 
             # 步骤3: 生成文章（带 [[IMG_PROMPT:]] 标签）
             status_callback(LazyWriteStatus.GENERATING_ARTICLE, "正在生成文章...", 40)
-            article_content = await self._generate_article(topic, search_results)
+            article_content = await self._generate_article(
+                topic,
+                search_results,
+                template_id,
+                custom_prompt
+            )
 
             project = self._load_project(project.id)
             project.content = article_content
