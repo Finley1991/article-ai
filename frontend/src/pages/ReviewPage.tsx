@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sparkles, Check, Star, Loader2, FileText, Copy } from 'lucide-react';
+import {
+  ArrowLeft, Sparkles, Check, Star, Loader2, FileText, Copy,
+  Image, Trash2, RefreshCw, Plus
+} from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { getProject, scoreArticle, polishArticle, getVersions, switchVersion, completeReview } from '../services/api';
-import type { Project, ContentVersion } from '../types';
+import {
+  getProject, scoreArticle, polishArticle, getVersions, switchVersion,
+  completeReview, generateImage, deleteImage, getImages, selectImages
+} from '../services/api';
+import type { Project, ContentVersion, ImageItem } from '../types';
 
 // Dimension display names
 const DIMENSION_NAMES: Record<string, string> = {
@@ -35,7 +41,7 @@ function StarRating({ score }: { score: number }) {
   );
 }
 
-type ReviewTab = 'scoring' | 'preview' | 'formatting';
+type ReviewTab = 'scoring' | 'preview' | 'images' | 'formatting';
 
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -51,6 +57,10 @@ export default function ReviewPage() {
   const [completing, setCompleting] = useState(false);
   const [activeTab, setActiveTab] = useState<ReviewTab>('scoring');
   const [copied, setCopied] = useState(false);
+  const [images, setImages] = useState<ImageItem[]>([]);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [generatingImage, setGeneratingImage] = useState<string | null>(null);
+  const [imagePromptEdits, setImagePromptEdits] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (id) {
@@ -63,6 +73,14 @@ export default function ReviewPage() {
       const data = await getProject(projectId);
       setProject(data);
       setSelectedVersionId(data.current_version_id || '');
+      setImages(data.images || []);
+
+      // 初始化图片提示词编辑状态
+      const promptEdits: Record<string, string> = {};
+      (data.images || []).forEach(img => {
+        if (img.prompt) promptEdits[img.id] = img.prompt;
+      });
+      setImagePromptEdits(promptEdits);
 
       // Load versions
       try {
@@ -76,6 +94,73 @@ export default function ReviewPage() {
       alert('加载数据失败');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRegenerateImage = async (imageItem: ImageItem) => {
+    if (!project) return;
+
+    const prompt = imagePromptEdits[imageItem.id] || imageItem.prompt || '';
+    if (!prompt.trim()) {
+      alert('请先输入图片提示词');
+      return;
+    }
+
+    setGeneratingImage(imageItem.id);
+    try {
+      const result = await generateImage({
+        project_id: project.id,
+        prompt: prompt.trim()
+      });
+
+      if (result.image) {
+        const newImages = images.map(img =>
+          img.id === imageItem.id ? result.image! : img
+        );
+        setImages(newImages);
+
+        // 更新项目
+        setProject(prev => prev ? { ...prev, images: newImages } : null);
+
+        alert('图片重新生成成功！');
+      }
+    } catch (error) {
+      console.error('Failed to regenerate image:', error);
+      alert('图片生成失败');
+    } finally {
+      setGeneratingImage(null);
+    }
+  };
+
+  const handleDeleteImage = async (imageItem: ImageItem) => {
+    if (!project) return;
+
+    if (!confirm('确定要删除这张图片吗？')) return;
+
+    try {
+      await deleteImage(project.id, imageItem.id);
+
+      const newImages = images.filter(img => img.id !== imageItem.id);
+      setImages(newImages);
+
+      // 更新项目并从内容中移除图片
+      if (project.content) {
+        const imgMarkdownPattern = new RegExp(
+          `!\\[.*?\\]\\(${imageItem.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`,
+          'g'
+        );
+        const newContent = project.content.replace(imgMarkdownPattern, '');
+        setProject(prev => prev ? { ...prev, content: newContent, images: newImages } : null);
+      }
+
+      if (selectedImageId === imageItem.id) {
+        setSelectedImageId(null);
+      }
+
+      alert('图片已删除');
+    } catch (error) {
+      console.error('Failed to delete image:', error);
+      alert('删除图片失败');
     }
   };
 
@@ -233,6 +318,16 @@ export default function ReviewPage() {
           文章预览
         </button>
         <button
+          onClick={() => setActiveTab('images')}
+          className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
+            activeTab === 'images'
+              ? 'bg-primary-500 text-white'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
+        >
+          图片
+        </button>
+        <button
           onClick={() => setActiveTab('formatting')}
           className={`flex-1 px-4 py-2 rounded-lg font-medium transition-colors ${
             activeTab === 'formatting'
@@ -385,6 +480,123 @@ export default function ReviewPage() {
                 )}
               </div>
             </>
+          )}
+
+          {activeTab === 'images' && (
+            <div className="lg:col-span-2 space-y-6">
+              <div className="grid gap-6 lg:grid-cols-3">
+                {/* 图片列表面板 */}
+                <div className="space-y-4">
+                  <div className="card p-6">
+                    <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                      <Image size={20} />
+                      文章图片
+                    </h2>
+
+                    {images.length === 0 ? (
+                      <p className="text-sm text-gray-500 text-center py-8">
+                        暂无图片
+                      </p>
+                    ) : (
+                      <div className="space-y-3 max-h-96 overflow-auto">
+                        {images.map((img) => (
+                          <div
+                            key={img.id}
+                            onClick={() => setSelectedImageId(img.id)}
+                            className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                              selectedImageId === img.id
+                                ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                                : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                            }`}
+                          >
+                            <img
+                              src={img.url}
+                              alt={img.prompt || '图片'}
+                              className="w-full h-32 object-cover rounded mb-2"
+                            />
+                            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                              {img.prompt || '无提示词'}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 图片编辑面板 */}
+                <div className="lg:col-span-2">
+                  <div className="card p-6">
+                    {selectedImageId ? (
+                      <>
+                        {(() => {
+                          const selectedImage = images.find(img => img.id === selectedImageId);
+                          if (!selectedImage) return null;
+
+                          return (
+                            <div className="space-y-6">
+                              <div>
+                                <img
+                                  src={selectedImage.url}
+                                  alt={selectedImage.prompt || '图片'}
+                                  className="w-full max-h-80 object-contain rounded-lg"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium mb-2">
+                                  图片提示词
+                                </label>
+                                <textarea
+                                  value={imagePromptEdits[selectedImage.id] || selectedImage.prompt || ''}
+                                  onChange={(e) => setImagePromptEdits(prev => ({
+                                    ...prev,
+                                    [selectedImage.id]: e.target.value
+                                  }))}
+                                  className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none"
+                                  rows={4}
+                                />
+                              </div>
+
+                              <div className="flex gap-3">
+                                <button
+                                  onClick={() => handleRegenerateImage(selectedImage)}
+                                  disabled={generatingImage === selectedImage.id}
+                                  className="btn btn-primary flex items-center gap-2"
+                                >
+                                  {generatingImage === selectedImage.id ? (
+                                    <>
+                                      <Loader2 size={16} className="animate-spin" />
+                                      生成中...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RefreshCw size={16} />
+                                      重新生成
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteImage(selectedImage)}
+                                  className="btn btn-secondary text-red-600 hover:text-red-700 flex items-center gap-2"
+                                >
+                                  <Trash2 size={16} />
+                                  删除
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </>
+                    ) : (
+                      <div className="text-center py-12 text-gray-500">
+                        请选择一张图片进行编辑
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
 
           {activeTab === 'formatting' && (
