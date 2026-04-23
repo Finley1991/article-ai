@@ -314,8 +314,16 @@ export const completeReview = async (data: ReviewCompleteRequest): Promise<Revie
 
 // ============ Lazy Writer API ============
 
-export const startLazyWrite = async (topic: string): Promise<LazyWriteStatusResponse> => {
-  const response = await api.post('/lazy-writer/start', { topic });
+export const startLazyWrite = async (
+  topic: string,
+  template_id?: string,
+  custom_prompt?: string
+): Promise<LazyWriteStatusResponse> => {
+  const response = await api.post('/lazy-writer/start', {
+    topic,
+    template_id,
+    custom_prompt
+  });
   return response.data;
 };
 
