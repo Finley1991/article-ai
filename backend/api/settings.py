@@ -7,6 +7,7 @@ from models.schemas import (
     ImageAPIConfig,
     TestConnectionRequest,
     TestConnectionResponse,
+    ComfyUIProvider,
 )
 from config import (
     get_settings,
@@ -38,7 +39,11 @@ def _merge_settings() -> Settings:
     # Merge ComfyUI settings
     comfyui_runtime = runtime_config.get("comfyui", {})
     result.comfyui = ComfyUIConfig(
+        provider=ComfyUIProvider(comfyui_runtime.get("provider", settings.comfyui_provider)),
         base_url=comfyui_runtime.get("base_url", settings.comfyui_base_url),
+        api_key=comfyui_runtime.get("api_key", settings.runninghub_api_key),
+        workflow_id=comfyui_runtime.get("workflow_id", settings.runninghub_workflow_id),
+        activeWorkflowId=comfyui_runtime.get("activeWorkflowId", None),
     )
 
     # Merge Tavily settings
@@ -70,6 +75,9 @@ async def get_settings_endpoint():
 @router.put("", response_model=Settings)
 async def update_settings_endpoint(settings: Settings):
     """Update settings"""
+    from core.comfyui import reset_comfyui_client
+    from core.llm_client import reset_llm_client
+
     update_runtime_config({
         "llm": {
             "provider": settings.llm.provider.value,
@@ -79,7 +87,11 @@ async def update_settings_endpoint(settings: Settings):
             "proxy": settings.llm.proxy,
         },
         "comfyui": {
+            "provider": settings.comfyui.provider.value,
             "base_url": settings.comfyui.base_url,
+            "api_key": settings.comfyui.api_key,
+            "workflow_id": settings.comfyui.workflow_id,
+            "activeWorkflowId": settings.comfyui.activeWorkflowId,
         },
         "tavily": {
             "api_key": settings.tavily.api_key,
@@ -89,6 +101,11 @@ async def update_settings_endpoint(settings: Settings):
             "pexels_api_key": settings.image_apis.pexels_api_key,
         },
     })
+
+    # Reset clients to use new settings
+    reset_comfyui_client()
+    reset_llm_client()
+
     return _merge_settings()
 
 
@@ -112,23 +129,24 @@ async def test_llm_connection(request: TestConnectionRequest):
 
 @router.post("/test-comfyui", response_model=TestConnectionResponse)
 async def test_comfyui_connection():
-    """Test ComfyUI connection"""
-    import aiohttp
+    """Test ComfyUI connection (local or RunningHub)"""
+    from core.comfyui import get_comfyui_client, reset_comfyui_client
 
     settings = _merge_settings()
     try:
-        timeout = aiohttp.ClientTimeout(total=10)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            url = f"{settings.comfyui.base_url}/system_stats"
-            async with session.get(url) as response:
-                if response.status == 200:
-                    return TestConnectionResponse(
-                        success=True, message="ComfyUI connection successful"
-                    )
-                else:
-                    return TestConnectionResponse(
-                        success=False, message=f"ComfyUI returned status {response.status}"
-                    )
+        # Reset client to use current settings
+        reset_comfyui_client()
+        # Test connection using the client
+        client = get_comfyui_client()
+        success = await client.check_connection()
+        if success:
+            return TestConnectionResponse(
+                success=True, message=f"ComfyUI ({settings.comfyui.provider.value}) connection successful"
+            )
+        else:
+            return TestConnectionResponse(
+                success=False, message=f"ComfyUI ({settings.comfyui.provider.value}) connection failed"
+            )
     except Exception as e:
         return TestConnectionResponse(success=False, message=str(e))
 

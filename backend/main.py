@@ -5,14 +5,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 import uvicorn
 
-from config import get_settings, load_runtime_config
-from api import settings, projects, topics, writing, research, images, review, prompts, lazy_writer
+from config import get_settings, initialize_workflows
+from api import settings, projects, topics, writing, research, images, review, prompts, lazy_writer, comfyui_workflows
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    load_runtime_config()
+    initialize_workflows()
     yield
     # Shutdown
 
@@ -50,6 +50,7 @@ app.include_router(images, prefix="/api/images", tags=["images"])
 app.include_router(review, prefix="/api/review", tags=["review"])
 app.include_router(prompts.router, prefix="/api/prompts", tags=["prompts"])
 app.include_router(lazy_writer.router, prefix="/api/lazy-writer", tags=["lazy-writer"])
+app.include_router(comfyui_workflows.router, prefix="/api/comfyui-workflows", tags=["comfyui-workflows"])
 
 
 @app.get("/api/health")

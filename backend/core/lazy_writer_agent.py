@@ -30,10 +30,16 @@ logger = logging.getLogger(__name__)
 class LazyWriterAgent:
     def __init__(self):
         self.settings = get_settings()
-        self.llm_client = get_llm_client()
         self.search_provider = get_search_provider()
-        self.comfyui_client = get_comfyui_client()
         self.prompt_manager = get_prompt_manager()
+
+    @property
+    def llm_client(self):
+        return get_llm_client()
+
+    @property
+    def comfyui_client(self):
+        return get_comfyui_client()
 
     def _load_project(self, project_id: str) -> Project:
         """加载项目"""
@@ -158,7 +164,11 @@ class LazyWriterAgent:
         for match in matches:
             prompts.append((match.start(), match.group(1)))
 
-        logger.info(f"Extracted {len(prompts)} image prompts")
+        logger.info(f"Extracted {len(prompts)} image prompts from article (article length: {len(article_content)})")
+        if len(prompts) == 0:
+            logger.warning("No [[IMG_PROMPT]] tags found in article!")
+            # Print first 500 chars to debug
+            logger.debug(f"Article preview: {article_content[:500]}...")
         return prompts
 
     async def _generate_images(
@@ -170,6 +180,8 @@ class LazyWriterAgent:
         images = []
         total = len(img_prompts)
 
+        logger.info(f"Starting image generation with ComfyUI provider: {self.comfyui_client.provider}")
+
         for i, (position, prompt) in enumerate(img_prompts):
             progress = 60 + int((i / total) * 25)
             status_callback(
@@ -178,6 +190,7 @@ class LazyWriterAgent:
                 progress
             )
 
+            logger.info(f"Generating image {i+1}/{total} with prompt: {prompt}")
             try:
                 # 生成图片
                 img_data = await self.comfyui_client.generate_image(

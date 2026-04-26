@@ -28,8 +28,74 @@ class LLMConfig(BaseModel):
     proxy: Optional[str] = None
 
 
+class ComfyUIProvider(str, Enum):
+    LOCAL = "local"
+    RUNNINGHUB = "runninghub"
+
+
+class ComfyUINodeMappings(BaseModel):
+    # 提示词相关
+    positivePromptNodeId: Optional[str] = None
+    positivePromptField: str = "text"
+
+    negativePromptNodeId: Optional[str] = None
+    negativePromptField: str = "text"
+
+    # 尺寸相关
+    widthNodeId: Optional[str] = None
+    widthField: str = "width"
+
+    heightNodeId: Optional[str] = None
+    heightField: str = "height"
+
+    # 采样相关
+    samplerNodeId: Optional[str] = None
+    samplerField: str = "sampler_name"
+    stepsField: str = "steps"
+    cfgField: str = "cfg"
+    seedField: str = "seed"
+
+    # 批次相关
+    batchNodeId: Optional[str] = None
+    batchSizeField: str = "batch_size"
+
+
+class ComfyUIWorkflowParams(BaseModel):
+    """工作流默认参数配置"""
+    # 尺寸参数
+    width: int = 1024
+    height: int = 768
+
+    # 采样参数
+    steps: int = 9
+    cfg: float = 1.0
+    samplerName: Optional[str] = None  # None = 使用工作流原值
+    seed: int = 0  # 0 = 随机
+
+    # 批次参数
+    batchSize: int = 1
+
+    # 提示词参数
+    positivePromptPrefix: str = ""
+    positivePromptSuffix: str = ""
+    negativePromptOverride: Optional[str] = None  # None = 不覆盖
+
+
+class ComfyUIWorkflow(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    workflowJson: Dict[str, Any]
+    nodeMappings: ComfyUINodeMappings = Field(default_factory=ComfyUINodeMappings)
+    defaultParams: ComfyUIWorkflowParams = Field(default_factory=ComfyUIWorkflowParams)
+    createdAt: datetime = Field(default_factory=datetime.now)
+
+
 class ComfyUIConfig(BaseModel):
+    provider: ComfyUIProvider = ComfyUIProvider.LOCAL
     base_url: str = "http://localhost:8188"
+    api_key: Optional[str] = None
+    workflow_id: Optional[str] = None
+    activeWorkflowId: Optional[str] = None
 
 
 class TavilyConfig(BaseModel):
@@ -448,3 +514,27 @@ class LazyWriteTask(BaseModel):
     project_id: Optional[str] = None
     error: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.now)
+
+
+# ============== ComfyUI Workflow Management Schemas ==============
+
+class CreateComfyUIWorkflowRequest(BaseModel):
+    name: str
+    workflowJson: Dict[str, Any]
+
+
+class UpdateComfyUIWorkflowRequest(BaseModel):
+    name: Optional[str] = None
+    nodeMappings: Optional[ComfyUINodeMappings] = None
+    defaultParams: Optional[ComfyUIWorkflowParams] = None
+
+
+class SetActiveWorkflowRequest(BaseModel):
+    workflowId: str
+
+
+class ComfyUINodeInfo(BaseModel):
+    id: str
+    classType: str
+    title: Optional[str] = None
+    fields: List[str]

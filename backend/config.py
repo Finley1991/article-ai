@@ -16,8 +16,14 @@ class Settings(BaseSettings):
     llm_model: str = "qwen3.5:35b"
     llm_proxy: Optional[str] = None
 
-    # ComfyUI
+    # ComfyUI (Local)
     comfyui_base_url: str = "http://localhost:8188"
+
+    # RunningHub API (Cloud ComfyUI)
+    runninghub_api_key: str = ""
+    runninghub_base_url: str = "https://www.runninghub.cn/openapi/v2"
+    runninghub_workflow_id: str = "2016195556967714818"
+    comfyui_provider: str = "local"  # "local" or "runninghub"
 
     # Tavily
     tavily_api_key: str = ""
@@ -55,32 +61,19 @@ def get_settings() -> Settings:
     return _settings
 
 
-# Runtime config storage (for settings modified via API)
-_runtime_config: Dict[str, Any] = {}
-
-
+# Runtime config storage - now using core/storage.py
+# Keep compatibility wrappers
 def get_runtime_config() -> Dict[str, Any]:
-    return _runtime_config
+    from core.storage import get_runtime_config as _get_runtime_config
+    return _get_runtime_config()
 
 
 def update_runtime_config(config: Dict[str, Any]) -> None:
-    global _runtime_config
-    _runtime_config.update(config)
-    # Save to config.json
-    config_path = get_settings().data_dir / "config.json"
-    import json
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(_runtime_config, f, ensure_ascii=False, indent=2)
+    from core.storage import update_runtime_config as _update_runtime_config
+    _update_runtime_config(config)
 
 
-def load_runtime_config() -> None:
-    global _runtime_config
-    config_path = get_settings().data_dir / "config.json"
-    if config_path.exists():
-        import json
-        with open(config_path, "r", encoding="utf-8") as f:
-            _runtime_config = json.load(f)
-
-
-# Load on module import
-load_runtime_config()
+# Initialize default workflows on startup
+def initialize_workflows() -> None:
+    from core.storage import initialize_default_workflows
+    initialize_default_workflows()

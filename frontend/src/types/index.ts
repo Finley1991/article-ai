@@ -8,8 +8,76 @@ export interface LLMConfig {
   proxy?: string;
 }
 
+export type ComfyUIProvider = 'local' | 'runninghub';
+
+export interface ComfyUINodeMappings {
+  positivePromptNodeId?: string;
+  positivePromptField?: string;
+  negativePromptNodeId?: string;
+  negativePromptField?: string;
+  widthNodeId?: string;
+  widthField?: string;
+  heightNodeId?: string;
+  heightField?: string;
+  samplerNodeId?: string;
+  samplerField?: string;
+  stepsField?: string;
+  cfgField?: string;
+  seedField?: string;
+  batchNodeId?: string;
+  batchSizeField?: string;
+}
+
+export interface ComfyUIWorkflowParams {
+  width?: number;
+  height?: number;
+  steps?: number;
+  cfg?: number;
+  samplerName?: string;
+  seed?: number;
+  batchSize?: number;
+  positivePromptPrefix?: string;
+  positivePromptSuffix?: string;
+  negativePromptOverride?: string;
+}
+
+export interface ComfyUIWorkflow {
+  id: string;
+  name: string;
+  workflowJson: Record<string, any>;
+  nodeMappings: ComfyUINodeMappings;
+  defaultParams: ComfyUIWorkflowParams;
+  createdAt: string;
+}
+
+export interface ComfyUINodeInfo {
+  id: string;
+  classType: string;
+  title?: string;
+  fields: string[];
+}
+
+export interface CreateComfyUIWorkflowRequest {
+  name: string;
+  workflowJson: Record<string, any>;
+}
+
+export interface UpdateComfyUIWorkflowRequest {
+  name?: string;
+  nodeMappings?: ComfyUINodeMappings;
+  defaultParams?: ComfyUIWorkflowParams;
+}
+
+export interface SetActiveWorkflowRequest {
+  workflowId: string;
+}
+
 export interface ComfyUIConfig {
+  provider: ComfyUIProvider;
   base_url: string;
+  api_key?: string;
+  workflow_id?: string;
+  activeWorkflowId?: string;
 }
 
 export interface TavilyConfig {

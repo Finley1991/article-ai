@@ -50,6 +50,11 @@ import type {
   VersionsResponse,
   LazyWriteRequest,
   LazyWriteStatusResponse,
+  ComfyUIWorkflow,
+  ComfyUINodeInfo,
+  CreateComfyUIWorkflowRequest,
+  UpdateComfyUIWorkflowRequest,
+  SetActiveWorkflowRequest,
 } from '../types';
 
 const api = axios.create({
@@ -329,6 +334,49 @@ export const startLazyWrite = async (
 
 export const getLazyWriteStatus = async (taskId: string): Promise<LazyWriteStatusResponse> => {
   const response = await api.get(`/lazy-writer/status/${taskId}`);
+  return response.data;
+};
+
+// ============ ComfyUI Workflows API ============
+
+export const getComfyUIWorkflows = async (): Promise<ComfyUIWorkflow[]> => {
+  const response = await api.get('/comfyui-workflows');
+  return response.data;
+};
+
+export const getComfyUIWorkflow = async (workflowId: string): Promise<ComfyUIWorkflow> => {
+  const response = await api.get(`/comfyui-workflows/${workflowId}`);
+  return response.data;
+};
+
+export const createComfyUIWorkflow = async (data: CreateComfyUIWorkflowRequest): Promise<ComfyUIWorkflow> => {
+  const response = await api.post('/comfyui-workflows', data);
+  return response.data;
+};
+
+export const updateComfyUIWorkflow = async (workflowId: string, data: UpdateComfyUIWorkflowRequest): Promise<ComfyUIWorkflow> => {
+  const response = await api.put(`/comfyui-workflows/${workflowId}`, data);
+  return response.data;
+};
+
+export const deleteComfyUIWorkflow = async (workflowId: string): Promise<void> => {
+  await api.delete(`/comfyui-workflows/${workflowId}`);
+};
+
+export const setActiveComfyUIWorkflow = async (workflowId: string): Promise<void> => {
+  await api.post('/comfyui-workflows/set-active', { workflowId });
+};
+
+export const getWorkflowNodeInfo = async (workflowId: string): Promise<ComfyUINodeInfo[]> => {
+  const response = await api.get(`/comfyui-workflows/${workflowId}/node-info`);
+  return response.data;
+};
+
+export const parseUIWorkflow = async (uiWorkflow: Record<string, any>): Promise<{
+  apiWorkflow: Record<string, any>;
+  suggestedMappings: Record<string, any>;
+}> => {
+  const response = await api.post('/comfyui-workflows/parse-ui-workflow', uiWorkflow);
   return response.data;
 };
 
