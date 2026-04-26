@@ -119,11 +119,24 @@ class LazyWriterAgent:
             template = self.prompt_manager.get_template("default_lazy_writer")
             prompt_template = template.content if template else ""
 
-        # 替换变量
-        prompt = prompt_template.format(
-            topic=topic,
-            search_results=search_text
-        )
+        # 替换变量 - 使用安全的方式，提供所有可能的变量
+        from string import Formatter
+
+        # 准备所有可能用到的变量
+        variables = {
+            "topic": topic,
+            "search_results": search_text,
+            "research_context": search_text,  # 兼容 article 模板
+            "outline": "",  # 兼容 article 模板
+            "style": "deep_analysis",  # 兼容 article 模板
+        }
+
+        # 安全格式化：只替换模板中实际存在的变量
+        formatter = Formatter()
+        prompt = prompt_template
+        for literal_text, field_name, format_spec, conversion in formatter.parse(prompt_template):
+            if field_name and field_name in variables:
+                prompt = prompt.replace(f"{{{field_name}}}", str(variables[field_name]))
 
         messages = [
             Message(role="system", content="你是一位专业的微信公众号文章写作专家。"),

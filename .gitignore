@@ -31,3 +31,5 @@ data/*.json
 !data/.gitkeep
 data/projects/
 data/prompts/
+data/images/
+.superpowers/
