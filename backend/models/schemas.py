@@ -94,7 +94,6 @@ class ComfyUIConfig(BaseModel):
     provider: ComfyUIProvider = ComfyUIProvider.LOCAL
     base_url: str = "http://localhost:8188"
     api_key: Optional[str] = None
-    workflow_id: Optional[str] = None
     activeWorkflowId: Optional[str] = None
 
 

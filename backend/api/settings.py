@@ -42,7 +42,6 @@ def _merge_settings() -> Settings:
         provider=ComfyUIProvider(comfyui_runtime.get("provider", settings.comfyui_provider)),
         base_url=comfyui_runtime.get("base_url", settings.comfyui_base_url),
         api_key=comfyui_runtime.get("api_key", settings.runninghub_api_key),
-        workflow_id=comfyui_runtime.get("workflow_id", settings.runninghub_workflow_id),
         activeWorkflowId=comfyui_runtime.get("activeWorkflowId", None),
     )
 
@@ -90,7 +89,6 @@ async def update_settings_endpoint(settings: Settings):
             "provider": settings.comfyui.provider.value,
             "base_url": settings.comfyui.base_url,
             "api_key": settings.comfyui.api_key,
-            "workflow_id": settings.comfyui.workflow_id,
             "activeWorkflowId": settings.comfyui.activeWorkflowId,
         },
         "tavily": {

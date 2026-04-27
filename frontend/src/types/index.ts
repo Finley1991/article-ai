@@ -76,7 +76,6 @@ export interface ComfyUIConfig {
   provider: ComfyUIProvider;
   base_url: string;
   api_key?: string;
-  workflow_id?: string;
   activeWorkflowId?: string;
 }
 

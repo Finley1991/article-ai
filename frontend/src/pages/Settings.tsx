@@ -224,8 +224,13 @@ export default function SettingsPage() {
                     value={settings.comfyui.base_url}
                     onChange={(e) => setSettings({ ...settings, comfyui: { ...settings.comfyui, base_url: e.target.value } })}
                     className="input"
-                    placeholder={settings.comfyui.provider === 'local' ? 'http://localhost:8188' : 'https://www.runninghub.cn/openapi/v2'}
+                    placeholder={settings.comfyui.provider === 'local' ? 'http://localhost:8188' : 'https://www.runninghub.cn/proxy'}
                   />
+                  {settings.comfyui.provider === 'runninghub' && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      RunningHub 原生兼容接口，与本地 ComfyUI 使用方式完全一致
+                    </p>
+                  )}
                 </div>
                 {settings.comfyui.provider === 'runninghub' && (
                   <div>

@@ -19,10 +19,9 @@ class Settings(BaseSettings):
     # ComfyUI (Local)
     comfyui_base_url: str = "http://localhost:8188"
 
-    # RunningHub API (Cloud ComfyUI)
+    # RunningHub API (Cloud ComfyUI - 原生兼容接口)
     runninghub_api_key: str = ""
-    runninghub_base_url: str = "https://www.runninghub.cn/openapi/v2"
-    runninghub_workflow_id: str = "2016195556967714818"
+    runninghub_base_url: str = "https://www.runninghub.cn/proxy"
     comfyui_provider: str = "local"  # "local" or "runninghub"
 
     # Tavily

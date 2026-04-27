@@ -275,7 +275,7 @@ class LocalComfyUIClient(BaseComfyUIClient):
 class RunningHubComfyUIClient(LocalComfyUIClient):
     """RunningHub cloud ComfyUI client using native proxy API"""
 
-    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, workflow_id: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
         settings = get_settings()
         runtime_config = get_runtime_config()
 
@@ -283,7 +283,6 @@ class RunningHubComfyUIClient(LocalComfyUIClient):
 
         self.api_key = api_key or comfyui_config.get("api_key", settings.runninghub_api_key)
         self.base_url = base_url or comfyui_config.get("base_url", settings.runninghub_base_url)
-        self.workflow_id = workflow_id or comfyui_config.get("workflow_id", settings.runninghub_workflow_id)
 
         if not self.api_key:
             raise ValueError("RunningHub API key is required")
